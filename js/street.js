@@ -2,14 +2,18 @@
 // 스크롤 = 앞으로 걷기 · 드래그 = 둘러보기 · 간판 클릭 = 간판 앞으로 다가감
 // 건물·보도·가로등·가로수·간판 기둥은 모두 입체(상자)로 세우고, 면마다 빛 방향에 따라 명암을 줌
 window.Street = (() => {
-  const SLOTS = ['seollem','bunno',null,'geurium','huimang','oeroum','jeulgeoum',null,'buran','pyeonan'];
+  // 간판 순서: 고른 기억의 감정 순서대로 → 나머지 감정. 빈 간판은 3번째와 8번째 자리 (놓치지 않게 앞쪽에)
+  const ALL = ['seollem','jeulgeoum','huimang','pyeonan','oeroum','bunno','geurium','buran'], EMPTY_AT = [2,7];
+  let SLOTS = ['seollem','bunno',null,'geurium','huimang','oeroum','jeulgeoum',null,'buran','pyeonan'];
+  function order(mems){ const seq = []; for (const m of mems) if (m.emo && !seq.includes(m.emo)) seq.push(m.emo);
+    for (const e of ALL) if (!seq.includes(e)) seq.push(e); EMPTY_AT.forEach(i => seq.splice(i, 0, null)); return seq; }
   const CFG = { end: -190, eye: 4.0, fov: 60, fogDensity: .0078, walk: .00032, step: 17 };
   const FOG = { city:[.9,.9,.9], field:[.92,.92,.92], sea:[.91,.91,.91] };
   const L = (() => { const v = [-.45,.78,.42], n = Math.hypot(...v); return v.map(x => x/n); })();
   let onStep = null, hideSigns = false, gl, canvas, prog, U = {}, T = {}, world = null, run = false, raf = 0, last = 0, walkPhase = 0;
   let P, V, hovered = null, onPick = null, onProgress = null, land = 'city';
   const cam = { prog:0, progT:0, yaw:0, pitch:.04, yawT:0, pitchT:.04, dYaw:0, dPitch:0, mode:'walk', anim:null, pos:[0,4,6] };
-  const mouse = { nx:0, ny:0, in:false };
+  const mouse = { nx:0, ny:0, in:false }; window.__cam = cam;
 
   const VS = `#version 300 es
   layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUV;
@@ -138,6 +142,9 @@ window.Street = (() => {
       for (let z = -12; z > -300; z -= rr(14,26)) world.props.push({ k:'puddle', x: rr(-5,5), z, w: rr(1.5,3.5), d: rr(1,2.4) });
       for (let z = -10; z > -300; z -= 18) world.props.push({ k:'mist', z });
       for (let z = -30; z > -300; z -= rr(38,60)) world.props.push({ k:'shaft', x: rr(-8,8), z, r: rr(-.35,.35) });
+      // 창문 불빛 (위층 몇 칸) · 가로등 현수막
+      for (const b of world.buildings){ b.wins = []; const n = Math.floor(b.h/6); for (let j = 2; j < n; j++) if (R() < .32) b.wins.push([rr(-.42,.42)*b.w, 3 + j*5.2 + rr(-.6,.6), rr(.5,1)]); }
+      for (const l of world.lamps) l.banner = R() < .7;
       for (const b of world.buildings){ b.units = []; const n = Math.floor(b.h/7); for (let j = 1; j < n; j++) if (R() < .45) b.units.push([rr(-.4,.4)*b.w, 5 + j*6.5 + rr(-1,1)]); b.awn = R() < .6; }
       for (let z = 4; z > -280; z -= 12) for (const sd of [-1,1]) world.trees.push({ x: sd*10.6, z: z + rr(-1.5,1.5) + (sd>0?6:0), h: rr(6.5,8.5), r: rr(2.3,3.1) });
     } else if (land === 'field'){
@@ -145,6 +152,7 @@ window.Street = (() => {
     } else {
       for (let z=8; z>-200; z-=6) world.posts.push(z);
     }
+    SLOTS = order(opts.memories || []);
     SLOTS.forEach((id,i) => {
       const side = i%2 ? 1 : -1, z = -14 - i*CFG.step;
       const sg = id && opts.signs ? opts.signs[id] : null, filled = opts.filled && opts.filled[i];
@@ -157,12 +165,16 @@ window.Street = (() => {
       world.signs.push(s);
     });
     const mems = opts.memories || [];
-    for (let i=0;i<mems.length*3;i++){
-      const m = mems[i % mems.length]; const s = world.signs[(i*3) % world.signs.length];
-      if (!m.tex) m.tex = bubbleTex(m.img);
-      world.bubbles.push({ x: Math.sign(s.poleX)*rr(1.2,5.5), y: rr(2.4,8.6), z: s.cz + (R()<.5?-1:1)*rr(5,8.5), r: rr(.45,1), tex:m.tex, ph: rr(0,6.28) });
+    // 기억 버블은 그 기억의 감정 간판 둘레를 맴돎 (간판 하나에 기억이 여러 개면 고루 나눠 둘러쌈)
+    const per = {};
+    mems.forEach(m => { (per[m.emo] = per[m.emo] || []).push(m); });
+    for (const s of world.signs){ const list = s.id && per[s.id]; if (!list) continue;
+      const n = list.length*2;
+      for (let k = 0; k < n; k++){ const m = list[k % list.length]; if (!m.tex) m.tex = bubbleTex(m.img);
+        const a = k/n*6.283 + rr(-.25,.25), rad = Math.max(s.w*.42, 2.4) + rr(.4,1.3);
+        world.bubbles.push({ sign: s, a, rad, x: s.cx, y: s.cy, z: s.cz, r: rr(.5,.85), tex: m.tex, ph: rr(0,6.28) }); }
     }
-    cam.prog = cam.progT = 0; cam.dYaw = 0; cam.dPitch = 0; cam.mode = 'walk'; cam.anim = null;
+    cam.prog = cam.progT = 0; cam.go = null; cam.dYaw = 0; cam.dPitch = 0; cam.mode = 'walk'; cam.anim = null;
   }
 
   // 간판 크기·매달 자리 계산 (테두리 높이 ≈ 4.2m, 줄은 테두리 위쪽 가장자리에 정확히 닿게)
@@ -203,7 +215,8 @@ window.Street = (() => {
 
   function updateCam(dt){
     if (cam.mode === 'walk'){
-      const before = cam.prog; cam.prog += (cam.progT-cam.prog)*.06; const ph0 = walkPhase; walkPhase += Math.abs(cam.prog - before)*900;
+      const before = cam.prog, dp = (cam.progT-cam.prog)*.06; cam.prog += Math.sign(dp)*Math.min(Math.abs(dp), .0045);
+      if (cam.go && Math.abs(cam.progT - cam.prog) < .0015){ const s = cam.go; cam.go = null; if (onPick) approach(s, () => onPick(s)); } const ph0 = walkPhase; walkPhase += Math.abs(cam.prog - before)*900;
       if (onStep && Math.floor(walkPhase/Math.PI) !== Math.floor(ph0/Math.PI)) onStep();
       const p = pathPos(cam.prog); p[1] += Math.sin(walkPhase)*.06; cam.pos = p;
       cam.yawT = cam.dYaw - mouse.nx*.08; cam.pitchT = .04 + cam.dPitch - mouse.ny*.04;
@@ -238,6 +251,10 @@ window.Street = (() => {
         draw(T.pave, model(sx*9.6,.201,-150,0,6.2,360,flat),[.95,.94,.93,1],[2,120]);
         box(sx*6.55,.12,-150,.2,.24,360,0,[.9,.9,.89],T.white,null,true);
       }
+      // 차선: 가운데 점선 · 양쪽 가장자리선 · 맨홀
+      for (let z = Math.floor(pz/6)*6 + 12; z > pz - 200; z -= 6) draw(T.white, model(0,.012,z,0,.16,2.6,flat),[.93,.93,.92,1]);
+      for (const sx of [-1,1]) draw(T.white, model(sx*5.9,.012,-150,0,.12,360,flat),[.9,.9,.89,1]);
+      for (let z = -18; z > -300; z -= 41) draw(T.glow, model((Math.round(z)%3 ? 2.6 : -2.4),.015,z,0,1.3,1.3,flat),[.38,.38,.39,.9]);
       for (const t of w.towers){ if (!near(t.z)) continue; box(t.x, t.h/2, t.z, t.w, t.h, t.w, 0, [.8,.8,.8], T[t.h > 90 ? 'facadeA' : 'facadeB'], (fw,fh)=>[fw/13, fh/26], true); }
       const close = z => z < pz + 25 && z > pz - 140;
       for (const p of w.props){
@@ -274,7 +291,9 @@ window.Street = (() => {
       // 가로등
       for (const l of w.lamps){ if (!near(l.z)) continue; const x = l.side*7.2;
         box(x,3.8,l.z,.18,7.6,.18,0,[.33,.33,.34]); box(x,.25,l.z,.45,.5,.45,0,[.3,.3,.31]);
-        box(x - l.side*.9,7.55,l.z,1.8,.12,.14,0,[.33,.33,.34]); box(x - l.side*1.7,7.42,l.z,.55,.2,.32,0,[.28,.28,.29]); }
+        box(x - l.side*.9,7.55,l.z,1.8,.12,.14,0,[.33,.33,.34]); box(x - l.side*1.7,7.42,l.z,.55,.2,.32,0,[.28,.28,.29]);
+        if (l.banner && l.z < pz + 25 && l.z > pz - 120){ box(x - l.side*.45,5.4,l.z,.04,2.2,.04,0,[.33,.33,.34]); box(x - l.side*.45,6.5,l.z,.9,.04,.04,0,[.33,.33,.34]);
+          draw(T.white, model(x - l.side*.48,5.35,l.z,l.side<0?-Math.PI/2:Math.PI/2,.86,2.1),[.95,.94,.95,1]); draw(T.white, model(x - l.side*.48,5.35,l.z-.003*l.side,l.side<0?-Math.PI/2:Math.PI/2,.62,.04),[.55,.5,.53,1]); } }
       // 가로수 줄기
       for (const tr of w.trees){ if (!near(tr.z)) continue; box(tr.x, tr.h*.3, tr.z, .32, tr.h*.6, .32, 0, [.36,.34,.32]); }
     } else if (land === 'field'){
@@ -330,6 +349,13 @@ window.Street = (() => {
       for (let k = 0; k < 6; k++){ const u0 = k/6, u1 = (k+1)/6, xa = -7.2 + u0*14.4, xb = -7.2 + u1*14.4, sag = t => y0 - Math.sin(t*Math.PI)*.9;
         const xm = (xa+xb)/2, ym = (sag(u0)+sag(u1))/2, ang = Math.atan2(sag(u1)-sag(u0), xb-xa);
         add(vd(xm,ym,z), () => draw(T.white, model(xm,ym,z,0,(xb-xa)*1.02,.035,0,ang),[.25,.25,.25,.85]), 0); } }
+    // 전깃줄 위 작은 전구들 (반짝임)
+    for (const l of w.lamps){ if (l.side > 0 || !near(l.z) || l.z < pz - 160) continue;
+      for (let k = 1; k < 12; k++){ const u = k/12, x = -7.2 + u*14.4, y = 7.5 - Math.sin(u*Math.PI)*.9 - .12, tw = .55 + .45*Math.sin(t*.002 + k*1.7 + l.z);
+        add(vd(x,y,l.z), () => draw(T.glow, model(x,y,l.z,cam.yaw,.55,.55),[1,.95,.9,.55*tw]), 1); } }
+    // 창문 불빛
+    if (land === 'city') for (const b of w.buildings){ if (!b.wins || b.zc > pz + 25 || b.zc < pz - 170) continue; const face = b.side*(12.7 + b.set) - b.side*.1;
+      for (const [dz, y, k] of b.wins) add(vd(face,y,b.zc+dz), () => draw(T.glow, model(face,y,b.zc+dz,b.side<0?Math.PI/2:-Math.PI/2,2.6,1.9),[1,.97,.93,.32*k],[1,1],.7), 1); }
     // 가로등 빛
     for (const l of w.lamps){ if (!near(l.z)) continue; const x = l.side*7.2 - l.side*1.7;
       add(vd(x,7.3,l.z), () => draw(T.glow, model(x,7.25,l.z,cam.yaw,2.2,2.2),[1,.88,.7,.9]), 1);
@@ -343,9 +369,12 @@ window.Street = (() => {
       }
       add(vd(s.cx,s.cy,s.cz)-.01, () => draw(s.tex, model(s.cx + s.n[0]*.012, s.cy, s.cz + s.n[2]*.012, s.ang+sway, s.w*k, s.h*k),[1,1,1,1],[1,1],.35), 0, 1);
     }
-    for (const b of (hideSigns ? [] : w.bubbles)){ if (!near(b.z)) continue;
-      const y = b.y + Math.sin(t*.0006+b.ph)*.35, x = b.x + Math.cos(t*.0004+b.ph)*.3;
-      add(vd(x,y,b.z), () => draw(b.tex, model(x,y,b.z,cam.yaw,b.r*2,b.r*2),[1,1,1,.9],[1,1],.8), 0);
+    for (const b of (hideSigns ? [] : w.bubbles)){ if (!near(b.sign.cz)) continue;
+      const sg = b.sign, hot = hovered === sg ? 1 : 0; b.hot = (b.hot || 0) + (hot - (b.hot || 0))*.08;
+      const a = b.a + t*.00012, rad = b.rad*(1 + b.hot*.12) + Math.sin(t*.0007+b.ph)*.18;
+      const tx = Math.cos(sg.ang), tz = -Math.sin(sg.ang), u = Math.cos(a)*rad, v = Math.sin(a)*rad*.82;
+      const x = sg.cx + tx*u + sg.n[0]*.6, y = sg.cy + v + Math.sin(t*.0006+b.ph)*.15, z = sg.cz + tz*u + sg.n[2]*.6, r = b.r*(1 + b.hot*.15);
+      add(vd(x,y,z), () => draw(b.tex, model(x,y,z,cam.yaw,r*2,r*2),[1,1,1,.92],[1,1],.8), 0);
     }
     list.sort((a,b) => b.d - a.d).forEach(o => { gl.uniform1f(U.uSat, o.sat ? 1 : 0); gl.blendFunc(gl.SRC_ALPHA, o.blend ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); o.f(); });
     gl.depthMask(true); gl.disable(gl.BLEND);
@@ -392,11 +421,12 @@ window.Street = (() => {
       if (drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.moved=Math.max(drag.moved,Math.hypot(dx,dy));
         cam.dYaw = Math.max(-1.2,Math.min(1.2,drag.yaw+dx*.004)); cam.dPitch = Math.max(-.3,Math.min(.45,drag.pitch+dy*.003)); } });
     canvas.addEventListener('pointerup', () => { canvas.classList.remove('drag'); const click = drag && drag.moved < 6; drag = null;
-      if (click && hovered && onPick){ const s = hovered; approach(s, () => onPick(s)); } });
+      if (click && hovered && onPick){ const s = hovered; approach(s, () => onPick(s)); }
+      else if (click && cam.mode === 'walk') walkNext(1); });
     canvas.addEventListener('pointerleave', () => { mouse.in = false; });
-    canvas.addEventListener('wheel', e => { e.preventDefault(); if (cam.mode!=='walk') return; cam.progT = Math.max(0,Math.min(1,cam.progT + e.deltaY*CFG.walk)); }, { passive:false });
+    canvas.addEventListener('wheel', e => { e.preventDefault(); if (cam.mode!=='walk') return; cam.go = null; cam.progT = Math.max(0,Math.min(1,cam.progT + e.deltaY*CFG.walk)); }, { passive:false });
     window.addEventListener('keydown', e => { if (!run || cam.mode!=='walk') return;
-      if (e.key==='ArrowUp'||e.key==='w') cam.progT=Math.min(1,cam.progT+.02); if (e.key==='ArrowDown'||e.key==='s') cam.progT=Math.max(0,cam.progT-.02); });
+      if (e.key==='ArrowUp'||e.key==='w'||e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); walkNext(1); } if (e.key==='ArrowDown'||e.key==='s'||e.key==='ArrowLeft') walkNext(-1); });
     let touchY = null;
     canvas.addEventListener('touchstart', e => { if (e.touches.length===2) touchY = e.touches[0].clientY; }, { passive:true });
     canvas.addEventListener('touchmove', e => { if (e.touches.length===2 && touchY!=null){ const dy = touchY-e.touches[0].clientY; touchY = e.touches[0].clientY; cam.progT=Math.max(0,Math.min(1,cam.progT+dy*.0012)); } }, { passive:true });
@@ -411,6 +441,13 @@ window.Street = (() => {
     if (onProgress) onProgress({ hovered, pos:cam.pos, signs:world.signs, project });
     raf = requestAnimationFrame(loop);
   }
+  // 스크롤 대신: 점(진행 표시)을 누르면 그 간판까지 걸어가 다가감 · 빈 곳을 누르면 다음 간판 앞까지 걸어감
+  const stopOf = s => Math.max(0, Math.min(1, (s.cz + 15 - 6)/(CFG.end - 6)));
+  function goTo(i){ if (!world || cam.mode !== 'walk') return; const s = world.signs[i]; if (!s) return; cam.progT = stopOf(s); cam.go = s; }
+  function walkNext(dir = 1){ if (!world || cam.mode !== 'walk') return; cam.go = null;
+    const stops = world.signs.map(stopOf), cur = cam.progT;
+    const t = dir > 0 ? stops.find(p => p > cur + .004) : stops.filter(p => p < cur - .004).pop();
+    cam.progT = t != null ? t : (dir > 0 ? 1 : 0); }
   function approachNearest(){ if (!world || cam.mode!=='walk') return; const z = cam.pos[2];
     const s = world.signs.filter(s => s.cz < z - 2).sort((a,b) => b.cz - a.cz)[0]; if (s && onPick) approach(s, () => onPick(s)); }
   function start(){ if (run) return; run = true; resize(); last = performance.now(); raf = requestAnimationFrame(loop); }
@@ -418,7 +455,7 @@ window.Street = (() => {
   function setFilled(slot, img){ const s = world && world.signs[slot]; if (!s) return;
     dress(s, img, silCanvas(img), { x:0, y:0, w:1, h:1 }); s.empty = false; s.filled = true; s.color = '#E0B7D5'; }
   function setHideSigns(v){ hideSigns = !!v; }
-  return { setHideSigns, init, build, start, stop, retreat, setFilled, approachNearest, SLOTS,
+  return { setHideSigns, init, build, start, stop, retreat, setFilled, approachNearest, goTo, walkNext, get SLOTS(){ return SLOTS; },
     set onPick(f){ onPick = f; }, set onStep(f){ onStep = f; }, set onProgress(f){ onProgress = f; },
     get mode(){ return cam.mode; }, get world(){ return world; } };
 })();

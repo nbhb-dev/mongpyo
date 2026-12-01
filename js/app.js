@@ -57,14 +57,14 @@ const noText = n => String(n).padStart(4,'0');
     start02();
   }
   window.__eyeFinish = finish;
-  window.__eyeGauge = k => { if (!done){ bar.style.transition = 'none'; bar.style.width = (k*100) + '%'; } };
+  window.__eyeGauge = k => { if (!done){ bar.style.transition = 'none'; bar.style.width = (k*100) + '%'; if (k > 0){ eye.classList.remove('blinking'); eye.style.setProperty('--o', 1 - k*.92); } else { eye.style.removeProperty('--o'); eye.classList.add('blinking'); } } };
   // 길게 누르면 게이지가 실시간으로 차오르고 눈이 점점 감김 · 2초가 다 차면 감기고 넘어감 · 떼면 다시 졸린 눈으로
   let t0 = 0, raf = 0, holding = false;
   const tick = () => { const k = Math.min(1, (performance.now()-t0)/2000); bar.style.transition = 'none'; bar.style.width = k*100 + '%';
-    eye.style.transform = `scaleY(${1 - k*.92})`; if (k >= 1){ holding = false; eye.style.transform = ''; finish(); } else raf = requestAnimationFrame(tick); };
+    eye.style.setProperty('--o', 1 - k*.92); if (k >= 1){ holding = false; eye.style.removeProperty('--o'); finish(); } else raf = requestAnimationFrame(tick); };
   const down = e => { if (done || (e && e.target.closest && e.target.closest('#camBtn'))) return; holding = true; eye.classList.remove('blinking'); t0 = performance.now(); raf = requestAnimationFrame(tick); };
   const up = () => { if (done || !holding) return; holding = false; cancelAnimationFrame(raf);
-    bar.style.transition = 'width .4s'; bar.style.width = '0'; eye.style.transition = 'transform .5s ease'; eye.style.transform = '';
+    bar.style.transition = 'width .4s'; bar.style.width = '0'; eye.style.transition = '--o .5s ease'; eye.style.removeProperty('--o');
     setTimeout(() => { if (!done){ eye.style.transition = ''; eye.classList.add('blinking'); } }, 500); };
   s.addEventListener('pointerdown', down); s.addEventListener('pointerup', up); s.addEventListener('pointerleave', up);
   s.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !holding && !e.repeat) down(); }); s.addEventListener('keyup', up); s.tabIndex = 0;
@@ -97,8 +97,12 @@ function start02(){
   addEventListener('pointerup', () => { drag = null; });
   const open = async () => { Snd.paper();
     if (opened) return; opened = true; hideGuide('#hint2');
-    const ex = $('#expand'); ex.style.opacity = 1; letter.style.transform = 'scale(3.2)';
-    await wait(900); show('s03'); prep03(); ex.style.opacity = 0;
+    // 실링이 떨어지고 → 덮개가 열리고 → 봉투 안에서 초대장이 올라옴 → 앞으로 다가오며 펼쳐짐
+    env.classList.add('opening'); await wait(650);
+    letter.style.transform = 'translateY(-78px)'; await wait(1000);
+    letter.style.zIndex = 5; letter.style.transition = 'transform 1s cubic-bezier(.5,0,.2,1)'; letter.style.transform = 'translateY(40px) scale(3.2)';
+    const ex = $('#expand'); await wait(350); ex.style.opacity = 1;
+    await wait(800); show('s03'); prep03(); ex.style.opacity = 0;
   };
   env.addEventListener('click', open);
   env.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') open(); });
@@ -124,11 +128,11 @@ const SP = { items: [], camZ: 0, camT: 0, mode: 'mem', run: false };
 function buildSpace(){
   const el = $('#space'); el.innerHTML = '';
   let k = 0;
-  for (let ring = 0; ring < 4; ring++) MP.OBJ.forEach((o, i) => {
-    const a = (i / MP.OBJ.length) * Math.PI*2 + ring*.37, rad = .55 + (k*0.61803 % 1)*.5;
-    const it = { o, x: Math.cos(a)*rad*1.25, y: Math.sin(a)*rad*.85, z: -ring*2.6 - (k*0.37 % 1)*2.2, el: document.createElement('div') };
-    it.el.className = 'it'; it.el.innerHTML = `<img src="assets/fig/b_${o.id}.png" alt="${o.name}">`;
-    it.el.title = o.name; it.el.addEventListener('click', () => pickMem(o));
+  for (let ring = 0; ring < 3; ring++) MP.OBJ.forEach((o, i) => {
+    const a = (i / MP.OBJ.length) * Math.PI*2 + ring*.61, rad = .5 + (k*0.61803 % 1)*.55;
+    const it = { o, x: Math.cos(a)*rad*1.25, y: Math.sin(a)*rad*.85, z: -ring*3.4 - (k*0.37 % 1)*3, el: document.createElement('div') };
+    it.el.className = 'it'; it.el.innerHTML = `<img src="assets/mem/${o.id}.png" alt="${o.name}"><b>${o.name}</b>`;
+    it.el.addEventListener('click', () => pickMem(o, it.el));
     el.appendChild(it.el); SP.items.push(it); k++;
   });
 }
@@ -150,11 +154,19 @@ function loopSpace(){
 function renderTray(){
   $('#tray').innerHTML = Array.from({ length: 10 }, (_, i) => { const o = S.mems[i];
     const st = `style="left:${(20.5 + i*79).toFixed(1)}px"`;
-    return o ? `<button class="full" ${st} data-i="${i}" aria-label="${o.name} 빼기"><img src="assets/fig/b_${o.id}.png" alt=""></button>` : `<button ${st} tabindex="-1" aria-hidden="true"></button>`; }).join('');
+    return o ? `<button class="full" ${st} data-i="${i}" aria-label="${o.name} 빼기"><img src="assets/mem/${o.id}.png" alt=""></button>` : `<button ${st} tabindex="-1" aria-hidden="true"></button>`; }).join('');
   $('#next5').disabled = !S.mems.length;
   for (const it of SP.items) it.el.classList.toggle('picked', S.mems.includes(it.o));
 }
-function pickMem(o){ if (S.mems.includes(o) || S.mems.length >= 10) return; Snd.pick(); hideGuide('#hint5'); S.mems.push(o); renderTray(); }
+// 기억을 누르면 그 사진이 포물선을 그리며 아래 칸으로 날아가 담김
+function pickMem(o, src){ if (S.mems.includes(o) || S.mems.length >= 10) return; Snd.pick(); hideGuide('#hint5'); S.mems.push(o);
+  const slot = $('#tray').children[S.mems.length-1], im = src && src.querySelector('img');
+  if (!im || !slot){ renderTray(); return; }
+  const a = im.getBoundingClientRect(), b = slot.getBoundingClientRect(), f = im.cloneNode(); f.className = 'flyMem';
+  f.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; document.body.appendChild(f);
+  const sc = b.width/a.width; requestAnimationFrame(() => { f.style.transform = `translate(${b.left + b.width/2 - a.left - a.width/2}px,${b.top + b.height/2 - a.top - a.height/2}px) scale(${sc})`; });
+  setTimeout(() => { f.remove(); renderTray(); slot && slot.animate && $('#tray').children[S.mems.length-1]?.animate([{ transform:'scale(1.25)' },{ transform:'scale(1)' }], { duration: 300 }); }, 700);
+}
 $('#tray').addEventListener('click', e => { const b = e.target.closest('button.full'); if (!b) return; S.mems.splice(+b.dataset.i, 1); renderTray(); });
 function start05(){
   if (!SP.items.length) buildSpace();
@@ -181,25 +193,48 @@ $('#back7').addEventListener('click', async () => {
 // 06: 풍경 카드 — 피그마 자리표시 그대로 (사진은 assets/land/<id>.jpg 를 넣으면 그 사진이 들어감)
 let landIdx = 1;
 function landBox(id){ const d = document.createElement('div'); d.className = 'ph'; d.textContent = '풍경 사진';
-  const im = new Image(); im.alt = ''; im.onload = () => { d.textContent = ''; d.appendChild(im); }; im.src = `assets/land/${id}.jpg`; return d; }
+  const im = new Image(); im.alt = ''; im.draggable = false; im.onload = () => { d.textContent = ''; d.appendChild(im); }; im.src = `assets/land/${id}.jpg`; return d; }
+// 06: 세 장이 이어진 원형 띠처럼 부드럽게 돌아감 (끌기 · 양옆 누르기 · 화살표 · 휠)
+const LC = window.__LC = { pos: 1, target: 1, cards: [], raf: 0, drag: null };
 function renderLands(){
-  const L = $('#land'); L.innerHTML = '';
-  const order = [(landIdx+2)%3, landIdx, (landIdx+1)%3];
-  const POS = [[322,389,191.9],[524.6,325,281],[815.7,389,191.9]];
-  order.forEach((i, k) => { const ld = MP.LANDS[i], b = document.createElement('button'); b.className = 'lc ' + (k === 1 ? 'c' : 's');
-    const [x,y,w] = POS[k]; b.style.cssText = `left:${x}px;top:${y}px;width:${w}px`;
-    b.appendChild(landBox(ld.id)); const sp = document.createElement('span'); sp.textContent = ld.name; b.appendChild(sp);
-    b.addEventListener('click', () => { if (k !== 1){ landIdx = i; hideGuide('#hint6'); renderLands(); } }); L.appendChild(b); });
-  S.land = MP.LANDS[landIdx].id;
+  const L = $('#land');
+  if (!LC.cards.length){
+    LC.cards = MP.LANDS.map((ld, i) => { const b = document.createElement('button'); b.className = 'lc';
+      b.appendChild(landBox(ld.id)); const sp = document.createElement('span'); sp.textContent = ld.name; b.appendChild(sp);
+      b.addEventListener('click', () => { if (LC.moved) return; const r = relOf(i); if (Math.abs(r) > .5) go(Math.round(LC.target + r)); });
+      L.appendChild(b); return b; });
+    const area = $('#s05');
+    area.addEventListener('pointerdown', e => { if ($('#s06ui').hidden || e.target.closest('#go6')) return; e.preventDefault(); LC.drag = { x: e.clientX, p: LC.pos }; LC.moved = false; });
+    addEventListener('pointermove', e => { if (!LC.drag) return; const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1, dx = (e.clientX - LC.drag.x)/k;
+      if (Math.abs(dx) > 6) LC.moved = true; LC.target = LC.pos = LC.drag.p - dx/246; });
+    const endDrag = () => { if (!LC.drag) return; LC.drag = null; if (LC.moved){ go(Math.round(LC.pos)); setTimeout(() => LC.moved = false, 0); } };
+    addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+    area.addEventListener('wheel', e => { if ($('#s06ui').hidden) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : 0; if (Math.abs(d) > 20 && !LC.wheelLock){ LC.wheelLock = true; go(LC.target + Math.sign(d)); setTimeout(() => LC.wheelLock = false, 450); } }, { passive: true });
+  }
+  if (!LC.raf) loopLands();
 }
-window.addEventListener('keydown', e => { if ($('#s06ui').hidden || !$('#s05').classList.contains('on')) return; if (e.key==='ArrowLeft'){ landIdx = (landIdx+2)%3; renderLands(); } if (e.key==='ArrowRight'){ landIdx = (landIdx+1)%3; renderLands(); } });
+const relOf = i => { let r = ((i - LC.pos) % 3 + 4.5) % 3 - 1.5; return r; };
+function go(t){ LC.target = t; hideGuide('#hint6'); Snd.click(); const idx = ((Math.round(t) % 3) + 3) % 3; landIdx = idx; S.land = MP.LANDS[idx].id; }
+function loopLands(){
+  if (!LC.drag) LC.pos += (LC.target - LC.pos)*.12;
+  LC.cards.forEach((b, i) => {
+    const r = relOf(i), a = Math.abs(r), t = Math.min(a, 1);
+    const w = 281 - 89.1*t, h = 192 - 64.1*t, top = 325 + 64*t, cx = 665 + Math.sign(r)*246.6*a;
+    b.style.cssText = `left:${(cx - w/2).toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;z-index:${10 - Math.round(a*3)};opacity:${a <= 1 ? 1 : Math.max(0, 1 - (a-1)*2.2)}`;
+    const ph = b.firstChild; ph.style.height = h.toFixed(1) + 'px'; ph.style.borderColor = `rgba(152,125,141,${(1 - t).toFixed(2)})`;
+    const sp = b.lastChild; sp.style.top = (h + 14 - 6*t).toFixed(1) + 'px'; sp.style.fontSize = (20 - 4*t).toFixed(1) + 'px'; sp.style.fontWeight = t < .5 ? 900 : 700;
+  });
+  S.land = MP.LANDS[((Math.round(LC.target) % 3) + 3) % 3].id;
+  LC.raf = $('#s06ui').hidden ? 0 : requestAnimationFrame(loopLands);
+}
+window.addEventListener('keydown', e => { if ($('#s06ui').hidden || !$('#s05').classList.contains('on')) return; if (e.key==='ArrowLeft') go(LC.target - 1); if (e.key==='ArrowRight') go(LC.target + 1); });
 $('#go6').addEventListener('click', async () => { await S.ready; SP.run = false; await enter07(); });
 
 // ═════ 07 간판 거리 ═════
 const stOK = Street.init($('#gl'));
 const dotsEl = $('#dots'); dotsEl.innerHTML = Street.SLOTS.map(() => '<i></i>').join('');
 const near = $('#near');
-dotsEl.querySelectorAll('i').forEach((d, i) => d.style.left = (i*49.95) + 'px');
+dotsEl.querySelectorAll('i').forEach((d, i) => { d.style.left = (i*49.95) + 'px'; d.addEventListener('click', () => { hideGuide('#hint7'); Street.goTo(i); }); });
 let curSign = null;
 async function enter07(){
   const lit = new Set(S.mems.map(o => o.emo));
@@ -222,7 +257,7 @@ Street.onProgress = ({ hovered, pos, signs }) => {
     $('#infoName').textContent = S.name || '이름 없는 여행자'; $('#infoNo').textContent = 'No.' + String(S.no||0).padStart(4,'0');
     $('#infoWhere').textContent = `간판 거리 · ${LANDNAME[S.land] || '도시'}`; $('#infoNext').textContent = where;
     $('#infoMem').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${S.mems[i] ? 'on' : ''}"></i>`).join(''); }
-  [...dotsEl.children].forEach((d, i) => d.className = i < passed ? 'on' : i === passed ? 'now' : '');
+  [...dotsEl.children].forEach((d, i) => { d.className = i < passed ? 'on' : i === passed ? 'now' : ''; if (signs[i]) d.dataset.n = signs[i].name; });
   $('#gl').classList.toggle('hot', !!hovered && Street.mode === 'walk');
 };
 Street.onPick = s => {
@@ -231,11 +266,40 @@ Street.onPick = s => {
   $('#nearMsg').textContent = s.empty ? '손을 대면 이 간판이 당신의 마음을 읽습니다' : '길게 누르면 이 간판의 꿈으로 들어갑니다';
   if (!s.empty) img.src = s.src.toDataURL ? s.src.toDataURL() : s.src.src;
   $('#gl').classList.add('blur'); near.classList.add('on'); $('#nearUI').hidden = false; $('#hand').classList.remove('push');
+  const hb = $('#handBtn'); hb.hidden = !Cam.ok; hb.textContent = '카메라로 손 대기';
+  if (Cam.on) startHand(); // 01에서 카메라를 켰다면 바로 손 인식
 };
-function leaveNear(){ near.classList.remove('on'); $('#nearUI').hidden = true; $('#gl').classList.remove('blur'); resetGauge(); }
+function leaveNear(){ stopHand(); near.classList.remove('on'); $('#nearUI').hidden = true; $('#gl').classList.remove('blur'); resetGauge(); }
 // 간판 밖(흐려진 도시)을 누르면 다시 걷기
 near.addEventListener('click', () => { leaveNear(); Street.retreat(); });
-const pf = $('#pressFill');
+const pf = $('#pressFill'); let touchedFn = null;
+// 카메라로 손 대기: 손바닥을 카메라 가까이 펴서 1.5초 대고 있으면 들어감 (반투명 손이 실제 손을 따라 움직임)
+let handStop = null;
+function stopHand(){ if (handStop){ handStop(); handStop = null; } const h = $('#hand'); h.classList.remove('cam'); h.style.transform = ''; }
+async function startHand(){
+  const btn = $('#handBtn'), msg = $('#nearMsg'); if (handStop || !curSign) return;
+  btn.textContent = '카메라를 켜는 중…';
+  try { await Cam.open(); } catch (err){ btn.textContent = Cam.errText(err); return; }
+  let lm; try { lm = await Cam.handModel(); } catch (err){ btn.textContent = '손 인식을 불러오지 못했어요 · 간판을 길게 눌러 주세요'; return; }
+  if ($('#nearUI').hidden) return;
+  btn.textContent = '손바닥을 카메라에 가까이 대 보세요'; msg.textContent = '손바닥을 펴서 카메라 가까이 대면 간판이 반응합니다';
+  const hand = $('#hand'); hand.classList.add('cam'); let since = 0;
+  handStop = Cam.each(lm, r => {
+    const p = r.landmarks && r.landmarks[0];
+    if (!p){ if (since){ since = 0; resetGauge(); } return; }
+    let x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (const q of p){ x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    const cx = 1 - (x0 + x1)/2, cy = (y0 + y1)/2, size = Math.max(x1 - x0, y1 - y0);
+    // 펼친 손: 네 손가락 끝이 둘째 마디보다 손목에서 멀리
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), open = [8,12,16,20].filter(t => d(p[t], p[0]) > d(p[t-2], p[0])).length >= 3;
+    const near = size > .42 && open, sc = .7 + Math.min(1, size/.5)*.5;
+    hand.style.transform = `translate(${((cx - .5)*560).toFixed(0)}px,${((cy - .55)*420).toFixed(0)}px) scale(${sc.toFixed(2)})`;
+    hand.classList.toggle('push', near);
+    if (near){ if (!since){ since = performance.now(); Snd.gauge(); $('#press').classList.add('on'); }
+      const k = Math.min(1, (performance.now() - since)/1500); pf.style.strokeDashoffset = 383.3*(1-k); if (k >= 1 && touchedFn) touchedFn(); }
+    else if (since){ since = 0; pf.style.strokeDashoffset = 383.3; $('#press').classList.remove('on'); }
+  });
+}
+$('#handBtn').addEventListener('click', e => { e.stopPropagation(); startHand(); });
 function resetGauge(){ pf.style.strokeDashoffset = 383.3; $('#press').classList.remove('on'); $('#hand').classList.remove('push'); }
 { // 간판에 손을 대고 길게 누르면 게이지가 차오름 → 들어가기
   const big = $('#bigSign'); let t0 = 0, raf = 0;
@@ -243,9 +307,10 @@ function resetGauge(){ pf.style.strokeDashoffset = 383.3; $('#press').classList.
   big.addEventListener('pointerdown', () => { if (!curSign) return; Snd.gauge(); $('#hand').classList.add('push'); $('#press').classList.add('on'); t0 = performance.now(); raf = requestAnimationFrame(tick); });
   const up = () => { cancelAnimationFrame(raf); if (pf.style.strokeDashoffset !== '0') resetGauge(); };
   big.addEventListener('pointerup', up); big.addEventListener('pointerleave', up);
-  async function touched(){ cancelAnimationFrame(raf); Street.stop(); Snd.street(false); if (!curSign.empty && curSign.id) Snd.enter();
+  touchedFn = touched;
+  async function touched(){ cancelAnimationFrame(raf); stopHand(); Street.stop(); Snd.street(false); if (!curSign.empty && curSign.id) Snd.enter();
     if (curSign.empty || !curSign.id){ await fadeTo('s10', 'white', 500, 150); enter10(curSign); }
-    else { S.visits.push(curSign.id); const m = $('#enterMsg'); m.classList.add('on'); await fadeTo('s08', 'white', 450, 1300); enter08(curSign);
+    else { S.visits.push(curSign.id); $('#bigSign').classList.add('dive'); setTimeout(() => $('#bigSign').classList.remove('dive'), 2600); const m = $('#enterMsg'); m.classList.add('on'); await fadeTo('s08', 'white', 450, 1300); enter08(curSign);
       setTimeout(() => m.classList.remove('on'), 150); } }
 }
 window.__backToStreet = () => backToStreet();
