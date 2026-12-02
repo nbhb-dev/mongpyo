@@ -17,11 +17,13 @@
 // ① 파일 — 코드에 이름을 그대로 적어야 웹 에디터가 업로드 파일과 연결함
 //    (04 06 07 08 09 10 11 12 13 14 15 는 보라·파랑 기가 있어 쓰지 않음 — 올려 두기만 해도 괜찮아요)
 const FILES = [
-  'jeulgeoum_01.png', 'jeulgeoum_02.png', 'jeulgeoum_03.png',
-  'jeulgeoum_05.png', 'jeulgeoum_16.png'
+  'jeulgeoum_01.png', 'jeulgeoum_02.png', 'jeulgeoum_03.png', 'jeulgeoum_04.png',
+  'jeulgeoum_05.png', 'jeulgeoum_08.png', 'jeulgeoum_09.png', 'jeulgeoum_11.png',
+  'jeulgeoum_12.png', 'jeulgeoum_13.png', 'jeulgeoum_16.png'
 ];
-const NUMS = [1, 2, 3, 5, 16];   // ↑ FILES 순서대로의 파일 번호
-// 01 크림 원 · 02 복숭아 별 · 03 복숭아 방울 · 05 분홍 원 · 16 복숭아 원
+const NUMS = [1, 2, 3, 4, 5, 8, 9, 11, 12, 13, 16];   // ↑ FILES 순서대로의 파일 번호
+// 01 크림 원 · 02 복숭아 별 · 03 복숭아 방울 · 04 진주빛 원 · 05 분홍 원 · 08 하늘 방울(아주 조금)
+// 09 분홍 라일락 원 · 11 분홍 방울 · 12 연보라 원 · 13 자줏빛 진주 · 16 복숭아 원
 
 // ② 조절값
 const P = {
@@ -167,14 +169,20 @@ function mousePressed() {
     it.boing = 1;
   }
 
-  // 새 별·방울이 화면 가장자리까지 흩뿌려짐
-  const pool = [2, 2, 3, 16, 3].filter(n => img[n]);
+  // 새 별·방울이 화면 가장자리까지 흩뿌려짐 — 원래 그래픽처럼 크기·색이 제각각
+  //   따뜻한 색 위주 (복숭아·크림·분홍·진주·자줏빛), 하늘색은 아주 가끔 작게
+  const pool = [2, 2, 2, 3, 3, 16, 16, 1, 5, 5, 4, 9, 9, 11, 11, 12, 13, 13, 8].filter(n => img[n]);
   for (let i = 0; i < round(P.confetti * power); i++) {
     const n = random(pool), a = random(TWO_PI);
     const sp = random(10, 30) * U * power;
+    // 크기: 아주 작은 방울 · 중간 · 가끔 큼직한 원
+    const r = random();
+    let size = r < 0.45 ? random(8, 22) : r < 0.88 ? random(24, 60) : random(70, 130);
+    if (n === 2) size = random(26, 90);                  // 별
+    if (n === 8) size = random(8, 20);                   // 하늘색은 작게만
     confetti.push({
-      part: img[n], star: n === 2, x, y, vx: cos(a) * sp, vy: sin(a) * sp,
-      size: (n === 2 ? random(30, 80) : random(16, 50)) * U,
+      part: img[n], star: n === 2, x, y, vx: cos(a) * sp * (size > 70 ? 0.6 : 1), vy: sin(a) * sp * (size > 70 ? 0.6 : 1),
+      size: size * U, big: size > 70,
       ang: random(TWO_PI), spin: random(-0.3, 0.3), life: 1, hist: []
     });
   }
@@ -248,7 +256,7 @@ function draw() {
     if (c.y > height - c.size * 0.5 && c.vy > 0) { c.y = height - c.size * 0.5; c.vy *= -0.55; }
     c.life -= 0.016;
     if (c.life <= 0) { confetti.splice(i, 1); continue; }
-    drawMover(c, 240 * min(1, c.life * 1.8), 1);
+    drawMover(c, (c.big ? 170 : 240) * min(1, c.life * 1.8), 1);   // 큼직한 원은 살짝 투명하게
   }
   noTint();
 }

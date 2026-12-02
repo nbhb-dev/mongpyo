@@ -171,7 +171,7 @@ $('#tray').addEventListener('click', e => { const b = e.target.closest('button.f
 function start05(){
   if (!SP.items.length) buildSpace();
   SP.mode = 'mem'; SP.run = true; renderTray(); loopSpace();
-  $('#s05h').hidden = false; $('#tray').hidden = false; $('#next5').hidden = false; $('#s06ui').hidden = true; $('#amb').classList.remove('on');
+  $('#s05h').hidden = false; $('#tray').hidden = false; $('#next5').hidden = false; $('#s06ui').hidden = true; $('#amb').classList.remove('on'); Snd.preview(false);
 }
 $('#s05').addEventListener('wheel', e => { SP.camT += e.deltaY * .004; if (S.mems.length) hideGuide('#hint5'); }, { passive:true });
 { let ty = null; $('#s05').addEventListener('touchstart', e => ty = e.touches[0].clientY, { passive:true });
@@ -179,7 +179,7 @@ $('#s05').addEventListener('wheel', e => { SP.camT += e.deltaY * .004; if (S.mem
 $('#next5').addEventListener('click', () => {
   SP.mode = 'land'; SP.camT += 3;
   for (const id of ['#s05h','#tray','#next5']) $(id).hidden = true;
-  $('#s06ui').hidden = false; $('#amb').classList.add('on'); renderLands();
+  $('#s06ui').hidden = false; $('#amb').classList.add('on'); renderLands(); Snd.preview(true);
 });
 // 07 → 06 배경 다시 고르기
 $('#back7').addEventListener('click', async () => {
@@ -187,7 +187,7 @@ $('#back7').addEventListener('click', async () => {
   await fadeTo('s05', 'white', 600, 200);
   SP.mode = 'land'; SP.run = true; loopSpace();
   for (const id of ['#s05h','#tray','#next5']) $(id).hidden = true;
-  $('#s06ui').hidden = false; $('#amb').classList.add('on'); renderLands();
+  $('#s06ui').hidden = false; $('#amb').classList.add('on'); renderLands(); Snd.preview(true);
 });
 
 // 06: 풍경 카드 — 피그마 자리표시 그대로 (사진은 assets/land/<id>.jpg 를 넣으면 그 사진이 들어감)
@@ -220,7 +220,7 @@ function go(t){ if (Math.round(t) !== Math.round(LC.target)) Snd.click(); LC.tar
 const ease = x => x*x*(3 - 2*x);
 // 06: 가운데 배경이 바뀌면 화면 전체에 그 공간이 흐릿하게 번져 보임 (두 겹 교차)
 let ambCur = null, ambK = 0;
-function amb(id){ if (id === ambCur) return; ambCur = id; const L = [...$('#amb').children]; ambK ^= 1;
+function amb(id){ if (id === ambCur) return; ambCur = id; Snd.land(id); const L = [...$('#amb').children]; ambK ^= 1;
   L[ambK].style.backgroundImage = `url(assets/land/${id}.jpg)`; L[ambK].classList.add('on'); L[ambK^1].classList.remove('on'); }
 function loopLands(){
   // 스프링: 목표를 향해 가속했다가 부드럽게 감속하며 멈춤 (딱 떨어지지 않게)
@@ -273,7 +273,7 @@ async function enter07(){
   const lit = new Set(S.mems.map(o => o.emo));
   const memories = S.mems.map(o => ({ img: S.objImgs[o.id], emo: o.emo }));
   await Street.build({ land: S.land, lit, memories, signs: S.signs, filled: S.filled, city: S.city, weather: S.weather });
-  await fadeTo('s07', 'white', 800, 300); Street.start(); Snd.street(true); placeName(`간판 거리 · 오늘 꿈의 날씨는 ${S.weather.name}`);
+  await fadeTo('s07', 'white', 800, 300); Street.start(); Snd.land(S.land); Snd.street(true); placeName(`간판 거리 · 오늘 꿈의 날씨는 ${S.weather.name}`);
   setTimeout(() => hideGuide('#hint7'), 9000);
 }
 Street.onStep = () => Snd.step();
@@ -352,14 +352,17 @@ async function backToStreet(){ leaveNear(); await fadeTo('s07', 'white', 500, 15
 // ═════ 08 간판 안 · 09 감정 설명 카드 ═════
 // 각 감정의 p5 인터랙션: p5/<감정 id>/index.html 을 넣으면 여기에 뜸 (예: p5/seollem/index.html)
 const frame = $('#p5frame');
+// 꿈마다 다른 배경 음악 — 테스트용. 마음에 안 들면 false 로 바꾸면 꺼짐
+const DREAM_BGM = true;
 async function enter08(s){
   const e = MP.emo(s.id); fillCard(e); S.in08 = { id: s.id, at: Date.now() };
   frame.hidden = true; frame.removeAttribute('src');
   // p5로 만든 감정 인터랙션이 있는 감정 (p5/<감정 id>/index.html)
+  if (DREAM_BGM) Snd.bgm(e.id);
   const P5 = { seollem: true, oeroum: true, huimang: true, bunno: true, geurium: true, jeulgeoum: true, pyeonan: true, buran: true };
   if (P5[e.id]){ frame.src = `p5/${e.id}/index.html`; frame.hidden = false; }
 }
-$('#exit8').addEventListener('click', async () => { if (S.in08){ S.stay = S.stay || {}; S.stay[S.in08.id] = (S.stay[S.in08.id] || 0) + Date.now() - S.in08.at; S.in08 = null; } closeCard(); frame.hidden = true; frame.removeAttribute('src'); await backToStreet(); });
+$('#exit8').addEventListener('click', async () => { Snd.bgmStop(); if (S.in08){ S.stay = S.stay || {}; S.stay[S.in08.id] = (S.stay[S.in08.id] || 0) + Date.now() - S.in08.at; S.in08 = null; } closeCard(); frame.hidden = true; frame.removeAttribute('src'); await backToStreet(); });
 $('#qbtn').addEventListener('click', () => $('#card').classList.add('on'));
 const closeCard = () => $('#card').classList.remove('on');
 $('#close9').addEventListener('click', closeCard);
