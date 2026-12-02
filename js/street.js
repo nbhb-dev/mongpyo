@@ -12,6 +12,7 @@ window.Street = (() => {
   const L = (() => { const v = [-.45,.78,.42], n = Math.hypot(...v); return v.map(x => x/n); })();
   let onStep = null, hideSigns = false, gl, canvas, prog, U = {}, T = {}, world = null, run = false, raf = 0, last = 0, walkPhase = 0;
   let P, V, hovered = null, onPick = null, onProgress = null, land = 'city';
+  let WX = { fog:1, shafts:1, mist:1, snow:0, sway:0 }, snow = [];
   const cam = { prog:0, progT:0, yaw:0, pitch:.04, yawT:0, pitchT:.04, dYaw:0, dPitch:0, mode:'walk', anim:null, pos:[0,4,6] };
   const mouse = { nx:0, ny:0, in:false }; window.__cam = cam;
 
@@ -121,6 +122,8 @@ window.Street = (() => {
   // ── 장면 ──
   async function build(opts){
     land = opts.land || 'city';
+    WX = Object.assign({ fog:1, shafts:1, mist:1, snow:0, sway:0 }, opts.weather || {});
+    snow = WX.snow ? Array.from({ length: 520 }, () => [Math.random()*60-30, Math.random()*26, Math.random()*90-70, Math.random()*6.28, .12 + Math.random()*.2]) : [];
     if (!T.white) makeProcTex();
     if (!T.facadeA && opts.city){ for (const k of ['facadeA','facadeB','facadeC','skyline']) T[k] = tex(opts.city[k], k !== 'skyline'); }
     const R = seeded(7), rr = (a,b) => a + R()*(b-a);
@@ -167,6 +170,9 @@ window.Street = (() => {
     } else {
       for (let z=8; z>-200; z-=6) world.posts.push(z);
     }
+    // 꿈의 날씨: 빛줄기·안개를 더 깔거나 줄임
+    if (WX.shafts > 1.2) for (let z = -12; z > -300; z -= rr(20,34)) world.props.push({ k:'shaft', x: rr(-10,10), z, r: rr(-.4,.4) });
+    if (WX.mist > 1.2 && land !== 'city' && land !== 'forest') for (let z = -10; z > -300; z -= 16) world.props.push({ k:'mist', z });
     SLOTS = order(opts.memories || []);
     SLOTS.forEach((id,i) => {
       const side = i%2 ? 1 : -1, z = -14 - i*CFG.step;
@@ -250,10 +256,11 @@ window.Street = (() => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0,0,W,H); gl.clearColor(...fog,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     P = M.persp(CFG.fov*Math.PI/180, W/H, .1, 700);
     V = chain(M.Rx(-cam.pitch), M.Ry(-cam.yaw), M.T(-cam.pos[0],-cam.pos[1],-cam.pos[2]));
-    gl.uniformMatrix4fv(U.uP,false,P); gl.uniformMatrix4fv(U.uV,false,V); gl.uniform3fv(U.uFog,fog); gl.uniform1f(U.uFogD,CFG.fogDensity);
+    gl.uniformMatrix4fv(U.uP,false,P); gl.uniformMatrix4fv(U.uV,false,V); gl.uniform3fv(U.uFog,fog); gl.uniform1f(U.uFogD,CFG.fogDensity*WX.fog);
     gl.uniform1f(U.uFogA, 0); cut = -1; ao = -1; setCut(0); setAO(0); gl.uniform1f(U.uSat, 0);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
     const w = world, pz = cam.pos[2], near = z => z < pz + 30 && z > pz - 330;
+    if (WX.sway) for (const s of w.signs){ if (s.ang0 == null) s.ang0 = s.ang; s.ang = s.ang0 + WX.sway*Math.sin(t*.0013 + s.slot*1.7) + WX.sway*.4*Math.sin(t*.0031 + s.slot); s.n = [Math.sin(s.ang),0,Math.cos(s.ang)]; }
 
     // 하늘
     draw(T.sky, model(cam.pos[0],120,pz-520,0,1600,420),[1,1,1,1],[1,1],0);
@@ -373,10 +380,10 @@ window.Street = (() => {
     for (const s of (hideSigns ? [] : w.signs)){ if (!near(s.cz)) continue; add(9e3, () => draw(T.glow, model(s.poleX,.02,s.cz,0,2.4,2.4,flat),[0,0,0,.3]), 0);
       add(9e3-1, () => draw(T.glow, model(s.cx,.03,s.cz,0,s.w*1.3,1.8,flat),[0,0,0,.22]), 0); }
     for (const p of w.props){ if (!near(p.z)) continue;
-      if (p.k === 'mist') add(vd(0,.8,p.z), () => draw(T.glow, model(0,.9,p.z,0,40,3.2),[1,1,1,.16],[1,1],.4), 1);
+      if (p.k === 'mist') add(vd(0,.8,p.z), () => draw(T.glow, model(0,.9,p.z,0,40,3.2),[1,1,1,Math.min(.4,.16*WX.mist)],[1,1],.4), 1);
       else if (p.k === 'cloud') add(vd(p.x,p.y,p.z), () => { draw(T.glow, model(p.x,p.y-.6,p.z,0,p.s,p.s*.8,flat),[.8,.8,.83,.35],[1,1],.6); draw(T.glow, model(p.x,p.y,p.z,0,p.s,p.s*.8,flat),[1,1,1,.85],[1,1],.6); }, 0);
       else if (p.k === 'puff') add(vd(p.x,p.y,p.z), () => { draw(T.glow, model(p.x,p.y-p.s*.08,p.z,cam.yaw,p.s,p.s*.55),[.82,.82,.85,.35],[1,1],.6); draw(T.glow, model(p.x,p.y,p.z,cam.yaw,p.s*.9,p.s*.5),[1,1,1,.8],[1,1],.6); }, 0);
-      else if (p.k === 'shaft') add(vd(p.x,14,p.z), () => draw(T.glow, model(p.x,14,p.z,cam.yaw,5,36,0,p.r),[1,.98,.99,.22],[1,1],.5), 1);
+      else if (p.k === 'shaft') add(vd(p.x,14,p.z), () => draw(T.glow, model(p.x,14,p.z,cam.yaw,5,36,0,p.r),[1,.98,.99,Math.min(.4,.22*WX.shafts)],[1,1],.5), 1);
       else if (p.k === 'puddle') add(9e3-.5, () => draw(T.glow, model(p.x,.02,p.z,0,p.w,p.d,flat),[.97,.97,1,.35]), 1);
     }
     // 전깃줄 (가로등 사이를 늘어져 잇는 선)
@@ -384,6 +391,12 @@ window.Street = (() => {
       for (let k = 0; k < 6; k++){ const u0 = k/6, u1 = (k+1)/6, xa = -7.2 + u0*14.4, xb = -7.2 + u1*14.4, sag = t => y0 - Math.sin(t*Math.PI)*.9;
         const xm = (xa+xb)/2, ym = (sag(u0)+sag(u1))/2, ang = Math.atan2(sag(u1)-sag(u0), xb-xa);
         add(vd(xm,ym,z), () => draw(T.white, model(xm,ym,z,0,(xb-xa)*1.02,.035,0,ang),[.25,.25,.25,.85]), 0); } }
+    // 눈송이 (외로움·그리움의 날씨): 카메라 둘레 상자 안에서 천천히 흩날림
+    if (snow.length){ const [cx0, , cz0] = cam.pos;
+      for (const f of snow){ f[1] -= .018; f[0] += Math.sin(t*.0007 + f[3])*.012; if (f[1] < 0) f[1] += 26;
+        const x = cx0 + ((f[0] - cx0 + 30) % 60 + 60) % 60 - 30, z = cz0 + ((f[2] + 70) % 90 + 90) % 90 - 70 - (cz0 % 90) * 0, y = f[1];
+        const zz = cz0 - ((cz0 - f[2]) % 90 + 90) % 90 + 15;
+        add(vd(x,y,zz), () => draw(T.glow, model(x,y,zz,cam.yaw,f[4],f[4]),[1,1,1,.9]), 1); } }
     // 전깃줄 위 작은 전구들 (반짝임)
     for (const l of w.lamps){ if (land !== 'city' || l.side > 0 || !near(l.z) || l.z < pz - 160) continue;
       for (let k = 1; k < 12; k++){ const u = k/12, x = -7.2 + u*14.4, y = 7.5 - Math.sin(u*Math.PI)*.9 - .12, tw = .55 + .45*Math.sin(t*.002 + k*1.7 + l.z);

@@ -171,7 +171,7 @@ $('#tray').addEventListener('click', e => { const b = e.target.closest('button.f
 function start05(){
   if (!SP.items.length) buildSpace();
   SP.mode = 'mem'; SP.run = true; renderTray(); loopSpace();
-  $('#s05h').hidden = false; $('#tray').hidden = false; $('#next5').hidden = false; $('#s06ui').hidden = true;
+  $('#s05h').hidden = false; $('#tray').hidden = false; $('#next5').hidden = false; $('#s06ui').hidden = true; $('#amb').classList.remove('on');
 }
 $('#s05').addEventListener('wheel', e => { SP.camT += e.deltaY * .004; if (S.mems.length) hideGuide('#hint5'); }, { passive:true });
 { let ty = null; $('#s05').addEventListener('touchstart', e => ty = e.touches[0].clientY, { passive:true });
@@ -179,7 +179,7 @@ $('#s05').addEventListener('wheel', e => { SP.camT += e.deltaY * .004; if (S.mem
 $('#next5').addEventListener('click', () => {
   SP.mode = 'land'; SP.camT += 3;
   for (const id of ['#s05h','#tray','#next5']) $(id).hidden = true;
-  $('#s06ui').hidden = false; renderLands();
+  $('#s06ui').hidden = false; $('#amb').classList.add('on'); renderLands();
 });
 // 07 → 06 배경 다시 고르기
 $('#back7').addEventListener('click', async () => {
@@ -187,7 +187,7 @@ $('#back7').addEventListener('click', async () => {
   await fadeTo('s05', 'white', 600, 200);
   SP.mode = 'land'; SP.run = true; loopSpace();
   for (const id of ['#s05h','#tray','#next5']) $(id).hidden = true;
-  $('#s06ui').hidden = false; renderLands();
+  $('#s06ui').hidden = false; $('#amb').classList.add('on'); renderLands();
 });
 
 // 06: 풍경 카드 — 피그마 자리표시 그대로 (사진은 assets/land/<id>.jpg 를 넣으면 그 사진이 들어감)
@@ -218,6 +218,10 @@ function renderLands(){
 const relOf = i => ((i - LC.pos) % NL + NL*1.5) % NL - NL/2;
 function go(t){ if (Math.round(t) !== Math.round(LC.target)) Snd.click(); LC.target = Math.round(t); hideGuide('#hint6'); landIdx = wrap(t); S.land = MP.LANDS[landIdx].id; }
 const ease = x => x*x*(3 - 2*x);
+// 06: 가운데 배경이 바뀌면 화면 전체에 그 공간이 흐릿하게 번져 보임 (두 겹 교차)
+let ambCur = null, ambK = 0;
+function amb(id){ if (id === ambCur) return; ambCur = id; const L = [...$('#amb').children]; ambK ^= 1;
+  L[ambK].style.backgroundImage = `url(assets/land/${id}.jpg)`; L[ambK].classList.add('on'); L[ambK^1].classList.remove('on'); }
 function loopLands(){
   // 스프링: 목표를 향해 가속했다가 부드럽게 감속하며 멈춤 (딱 떨어지지 않게)
   if (!LC.drag){ LC.vel += (LC.target - LC.pos)*.032; LC.vel *= .82; LC.pos += LC.vel; if (Math.abs(LC.target - LC.pos) < .0005 && Math.abs(LC.vel) < .0005){ LC.pos = LC.target; LC.vel = 0; } }
@@ -231,7 +235,7 @@ function loopLands(){
     const ph = b.firstChild; ph.style.height = h.toFixed(1) + 'px'; ph.style.borderColor = `rgba(152,125,141,${(1 - t1).toFixed(2)})`; ph.style.filter = `brightness(${(1 - .05*t1 - .06*t2).toFixed(3)})`;
     const sp = b.lastChild; sp.style.top = (h + 14 - 6*t1).toFixed(1) + 'px'; sp.style.fontSize = (20 - 4*t1 - 2*t2).toFixed(1) + 'px'; sp.style.fontWeight = t1 < .5 ? 900 : 700;
   });
-  S.land = MP.LANDS[wrap(LC.target)].id;
+  S.land = MP.LANDS[wrap(LC.target)].id; amb(S.land);
   LC.raf = $('#s06ui').hidden ? 0 : requestAnimationFrame(loopLands);
 }
 window.addEventListener('keydown', e => { if ($('#s06ui').hidden || !$('#s05').classList.contains('on')) return; if (e.key==='ArrowLeft') go(LC.target - 1); if (e.key==='ArrowRight') go(LC.target + 1); });
@@ -243,11 +247,33 @@ const dotsEl = $('#dots'); dotsEl.innerHTML = Street.SLOTS.map(() => '<i></i>').
 const near = $('#near');
 dotsEl.querySelectorAll('i').forEach((d, i) => { d.style.left = (i*49.95) + 'px'; d.addEventListener('click', () => { hideGuide('#hint7'); Street.goTo(i); }); });
 let curSign = null;
+// 커서를 따라 안개가 걷힘 (부드럽게 따라옴)
+{ const fl = $('#fogLift'), m = { x: innerWidth/2, y: innerHeight/2 }, c = { x: m.x, y: m.y };
+  addEventListener('pointermove', e => { m.x = e.clientX; m.y = e.clientY; });
+  (function loop(){ if (fl.offsetParent){ c.x += (m.x - c.x)*.12; c.y += (m.y - c.y)*.12; fl.style.setProperty('--mx', c.x.toFixed(1)+'px'); fl.style.setProperty('--my', c.y.toFixed(1)+'px');
+    fl.style.setProperty('--fr', (Math.min(innerWidth, innerHeight)*.3).toFixed(0)+'px'); } requestAnimationFrame(loop); })(); }
+// 꿈의 날씨: 고른 기억에서 가장 많은 감정이 거리의 안개·빛·바람을 정함 (같으면 먼저 고른 감정)
+const WEATHER = {
+  seollem:   { name:'맑은 빛줄기',   fog:.72, shafts:2.1, mist:.6 },
+  jeulgeoum: { name:'맑은 빛줄기',   fog:.72, shafts:2.1, mist:.6 },
+  huimang:   { name:'새벽 햇살',     fog:.85, shafts:1.7, mist:1 },
+  pyeonan:   { name:'고요한 안개',   fog:1.05, shafts:.8, mist:1.7 },
+  oeroum:    { name:'흩날리는 눈',   fog:1.1, shafts:.5, mist:1.2, snow:1 },
+  geurium:   { name:'흩날리는 눈',   fog:1.1, shafts:.5, mist:1.2, snow:1 },
+  buran:     { name:'짙은 안개와 바람', fog:1.65, shafts:.3, mist:2.2, sway:.08 },
+  bunno:     { name:'짙은 안개와 바람', fog:1.65, shafts:.3, mist:2.2, sway:.08 }
+};
+function dreamWeather(){
+  const n = {}; S.mems.forEach(o => n[o.emo] = (n[o.emo] || 0) + 1);
+  let best = null; for (const o of S.mems) if (!best || n[o.emo] > n[best]) best = o.emo;
+  return best ? Object.assign({ emo: best }, WEATHER[best]) : { name:'옅은 안개', fog:1, shafts:1, mist:1 };
+}
 async function enter07(){
+  S.weather = dreamWeather(); $('#fogLift').style.setProperty('--fa', (.18 + .14*S.weather.fog).toFixed(2));
   const lit = new Set(S.mems.map(o => o.emo));
   const memories = S.mems.map(o => ({ img: S.objImgs[o.id], emo: o.emo }));
-  await Street.build({ land: S.land, lit, memories, signs: S.signs, filled: S.filled, city: S.city });
-  await fadeTo('s07', 'white', 800, 300); Street.start(); Snd.street(true); placeName('간판 거리');
+  await Street.build({ land: S.land, lit, memories, signs: S.signs, filled: S.filled, city: S.city, weather: S.weather });
+  await fadeTo('s07', 'white', 800, 300); Street.start(); Snd.street(true); placeName(`간판 거리 · 오늘 꿈의 날씨는 ${S.weather.name}`);
   setTimeout(() => hideGuide('#hint7'), 9000);
 }
 Street.onStep = () => Snd.step();
@@ -262,7 +288,7 @@ Street.onProgress = ({ hovered, pos, signs }) => {
   const key = passed + where;
   if (key !== lastInfo){ lastInfo = key;
     $('#infoName').textContent = S.name || '이름 없는 여행자'; $('#infoNo').textContent = 'No.' + String(S.no||0).padStart(4,'0');
-    $('#infoWhere').textContent = `간판 거리 · ${LANDNAME[S.land] || '도시'}`; $('#infoNext').textContent = where;
+    $('#infoWhere').textContent = `간판 거리 · ${LANDNAME[S.land] || '도시'} · ${S.weather ? S.weather.name : ''}`; $('#infoNext').textContent = where;
     $('#infoMem').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${S.mems[i] ? 'on' : ''}"></i>`).join(''); }
   [...dotsEl.children].forEach((d, i) => { d.className = i < passed ? 'on' : i === passed ? 'now' : ''; if (signs[i]) d.dataset.n = signs[i].name; });
   $('#gl').classList.toggle('hot', !!hovered && Street.mode === 'walk');
@@ -272,11 +298,11 @@ Street.onPick = s => {
   const img = $('#bigSign img'); img.hidden = s.empty; $('#emptySign').hidden = !s.empty;
   $('#nearMsg').textContent = s.empty ? '손을 대면 이 간판이 당신의 마음을 읽습니다' : '길게 누르면 이 간판의 꿈으로 들어갑니다';
   if (!s.empty) img.src = s.src.toDataURL ? s.src.toDataURL() : s.src.src;
-  $('#gl').classList.add('blur'); near.classList.add('on'); $('#nearUI').hidden = false; $('#hand').classList.remove('push');
+  $('#gl').classList.add('blur'); near.classList.add('on'); $('#s07').classList.add('nearOn'); $('#nearUI').hidden = false; $('#hand').classList.remove('push');
   const hb = $('#handBtn'); hb.hidden = !Cam.ok; hb.textContent = '카메라로 손 대기';
   if (Cam.on) startHand(); // 01에서 카메라를 켰다면 바로 손 인식
 };
-function leaveNear(){ stopHand(); near.classList.remove('on'); $('#nearUI').hidden = true; $('#gl').classList.remove('blur'); resetGauge(); }
+function leaveNear(){ stopHand(); $('#s07').classList.remove('nearOn'); near.classList.remove('on'); $('#nearUI').hidden = true; $('#gl').classList.remove('blur'); resetGauge(); }
 // 간판 밖(흐려진 도시)을 누르면 다시 걷기
 near.addEventListener('click', () => { leaveNear(); Street.retreat(); });
 const pf = $('#pressFill'); let touchedFn = null;
@@ -327,13 +353,13 @@ async function backToStreet(){ leaveNear(); await fadeTo('s07', 'white', 500, 15
 // 각 감정의 p5 인터랙션: p5/<감정 id>/index.html 을 넣으면 여기에 뜸 (예: p5/seollem/index.html)
 const frame = $('#p5frame');
 async function enter08(s){
-  const e = MP.emo(s.id); fillCard(e);
+  const e = MP.emo(s.id); fillCard(e); S.in08 = { id: s.id, at: Date.now() };
   frame.hidden = true; frame.removeAttribute('src');
   // p5로 만든 감정 인터랙션이 있는 감정 (p5/<감정 id>/index.html)
   const P5 = { seollem: true };
   if (P5[e.id]){ frame.src = `p5/${e.id}/index.html`; frame.hidden = false; }
 }
-$('#exit8').addEventListener('click', async () => { closeCard(); frame.hidden = true; frame.removeAttribute('src'); await backToStreet(); });
+$('#exit8').addEventListener('click', async () => { if (S.in08){ S.stay = S.stay || {}; S.stay[S.in08.id] = (S.stay[S.in08.id] || 0) + Date.now() - S.in08.at; S.in08 = null; } closeCard(); frame.hidden = true; frame.removeAttribute('src'); await backToStreet(); });
 $('#qbtn').addEventListener('click', () => $('#card').classList.add('on'));
 const closeCard = () => $('#card').classList.remove('on');
 $('#close9').addEventListener('click', closeCard);
@@ -384,30 +410,55 @@ function fillCard(e){
 // ═════ 11 깨어나기 · 꿈 여정표 (피그마 '11 깨어나기 - 여정표') ═════
 {
   const $ = q => document.querySelector(q);
-  $('#wake').addEventListener('click', async () => { Street.stop(); Snd.street(false); Snd.wake(); await fadeTo('s11', 'white', 900, 300); enter11(); });
+  // 깨어나기: 꿈이 어둠으로 닫혔다가, 01의 그 눈이 두어 번 깜빡이며 떠지고 여정표가 보임
+  const eye = $('#wakeEye');
+  $('#wake').addEventListener('click', async () => { Street.stop(); Snd.street(false); Snd.wake();
+    veil.classList.add('black'); veil.style.transitionDuration = '1000ms'; veil.classList.add('show'); await wait(1400);
+    eye.classList.remove('open'); eye.classList.add('on'); show('s11'); $('#s11').classList.add('waking'); enter11(true);
+    veil.style.transitionDuration = '0ms'; veil.classList.remove('show'); await wait(40); veil.style.transitionDuration = ''; veil.classList.remove('black');
+    void eye.offsetWidth; eye.classList.add('open'); await wait(3300); eye.classList.remove('on', 'open'); $('#s11').classList.remove('waking'); play11(); });
   $('#again').addEventListener('click', () => location.reload());
   const pt = id => { if (id === 'mine') return S.mine ? { v:S.mine.v, a:S.mine.a, name:'나의 간판' } : null; const e = MP.emo(id); return e ? { v:e.v, a:e.a, name:e.name } : null; };
   // 점 격자 위에 지나온 꿈 경로
-  function grid(c, x0, y0, W, H, dot, ids, labels){
+  function grid(c, x0, y0, W, H, dot, ids, labels, prog){
     for (let j = 0; j <= 10; j++) for (let i = 0; i <= 20; i++){ c.fillStyle = (i===10||j===5) ? '#B9A2AF' : '#777'; c.beginPath(); c.arc(x0 + i*W/20, y0 + j*H/10, dot/2, 0, 7); c.fill(); }
     const P = ids.map(pt).filter(Boolean).map(p => { const [col,row] = MP.grid(p.v, p.a); return [x0 + col*W/20, y0 + row*H/10, p.name]; });
-    c.strokeStyle = '#987D8D'; c.lineWidth = labels ? 4 : 2.2; c.lineJoin = 'round'; c.beginPath(); P.forEach(([x,y],i) => i ? c.lineTo(x,y) : c.moveTo(x,y)); c.stroke();
-    P.forEach(([x,y,n]) => { c.fillStyle = '#987D8D'; c.beginPath(); c.arc(x, y, labels ? 9 : 5, 0, 7); c.fill();
+    // prog: 0 → 첫 점만, 1 → 두 번째 점까지 … (소수면 선이 그 사이를 그려 가는 중)
+    const pr = prog == null ? P.length : prog, last = Math.floor(pr), f = pr - last;
+    c.strokeStyle = '#987D8D'; c.lineWidth = labels ? 4 : 2.2; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
+    P.forEach(([x,y],i) => { if (i > last + 1) return; if (!i) return c.moveTo(x,y); if (i === last + 1){ const [px,py] = P[i-1]; c.lineTo(px + (x-px)*f, py + (y-py)*f); } else c.lineTo(x,y); }); c.stroke();
+    if (prog != null && last + 1 < P.length){ const [px,py] = P[last], [x,y] = P[last+1]; c.fillStyle = 'rgba(152,125,141,.35)'; c.beginPath(); c.arc(px + (x-px)*f, py + (y-py)*f, 13, 0, 7); c.fill(); }
+    P.forEach(([x,y,n], i) => { if (i > last) return; const pop = prog != null && i === last ? Math.min(1, f*4) : 1; c.globalAlpha = pop; c.fillStyle = '#987D8D'; c.beginPath(); c.arc(x, y, (labels ? 9 : 5)*(.6 + .4*pop), 0, 7); c.fill(); c.globalAlpha = 1;
       if (labels){ c.font = '700 16px "Noto Serif KR",serif'; c.textAlign = 'center'; c.fillText(n, x, y + 30); } });
   }
   const pad2 = n => String(n).padStart(2,'0');
-  function enter11(){
-    const ids = S.visits.slice();
-    const g = $('#map11'), gc = g.getContext('2d'); g.width = 1420; g.height = 640; gc.scale(2,2); gc.clearRect(0,0,710,320);
-    grid(gc, 3, 3, 701.8, 306.1, 5.88, ids, true);
+  let ids11 = [], anim11 = 0;
+  function enter11(wait){
+    ids11 = S.visits.slice(); stamped = false;
+    const g = $('#map11'), gc = g.getContext('2d'); g.width = 1420; g.height = 640; gc.setTransform(2,0,0,2,0,0); gc.clearRect(0,0,710,320);
+    grid(gc, 3, 3, 701.8, 306.1, 5.88, ids11, true, 0);
     const row = $('#signs11'); row.innerHTML = '';
-    ids.forEach(id => { const im = id === 'mine' ? S.hung : S.signImgs[id]; if (!im) return;
+    ids11.forEach(id => { const im = id === 'mine' ? S.hung : S.signImgs[id]; if (!im) return;
       const fr = id === 'mine' ? { h: .946 } : S.signs[id].frame, k = 150/(im.height*fr.h);
       const el = new Image(); el.src = im.toDataURL(); el.style.height = (im.height*k) + 'px'; el.style.width = (im.width*k) + 'px'; row.appendChild(el); });
     if (!row.children.length) row.innerHTML = '<span class="empty11">아직 들어간 꿈 간판이 없어요</span>';
-    drawReceipt(ids);
-    const st = $('#stamp11'); st.classList.remove('on');
-    setTimeout(() => { st.classList.add('on'); Snd.stamp(); stamped = true; drawReceipt(ids); }, 1100);
+    $('#wx11').textContent = S.weather ? `오늘 꿈의 날씨 · ${S.weather.name}` : '';
+    drawReceipt(ids11);
+    $('#stamp11').classList.remove('on');
+    if (!wait) play11();
+  }
+  // 여정표 그려지기: 지나온 순서대로 선이 천천히 이어지고, 닿는 점마다 간판이 하나씩 놓임 → 마지막에 도장
+  function play11(){
+    cancelAnimationFrame(anim11);
+    const g = $('#map11'), gc = g.getContext('2d'), imgs = [...$('#signs11').querySelectorAll('img')], n = Math.max(1, ids11.length), SEG = 900, t0 = performance.now();
+    let shown = -1;
+    const step = now => { const p = Math.min(n - 1 + .999, (now - t0)/SEG);
+      gc.clearRect(0,0,710,320); grid(gc, 3, 3, 701.8, 306.1, 5.88, ids11, true, ids11.length ? p : 0);
+      const k = Math.floor(p); while (shown < k && shown < imgs.length - 1){ shown++; imgs[shown].classList.add('on'); Snd.step && Snd.step(); }
+      if (p < n - 1 + .999 && ids11.length > 1) anim11 = requestAnimationFrame(step);
+      else { imgs.forEach(i => i.classList.add('on')); gc.clearRect(0,0,710,320); grid(gc, 3, 3, 701.8, 306.1, 5.88, ids11, true);
+        setTimeout(() => { $('#stamp11').classList.add('on'); Snd.stamp(); stamped = true; drawReceipt(ids11); }, 500); } };
+    anim11 = requestAnimationFrame(step);
   }
   let stamped = false;
   const STAMP11 = new Image(); STAMP11.src = 'assets/fig/stamp11.png';
@@ -420,8 +471,17 @@ function fillCard(e){
     T(`입장 번호 ${String(S.no||0).padStart(4,'0')}`, 216, 87, 12, 900, '#777', 'center');
     x.strokeStyle = '#D9D9D9'; x.setLineDash([3,3]); x.beginPath(); x.moveTo(27,124.5); x.lineTo(406,124.5); x.stroke(); x.setLineDash([]);
     const now = new Date(), d = S.slept || now, tm = t => `${pad2(t.getHours())} : ${pad2(t.getMinutes())}`;
-    const lines = [S.name || '이름 없는 여행자', `${d.getFullYear()}.${pad2(d.getMonth()+1)}.${pad2(d.getDate())}`, '', '잠든 시각', tm(d), '', '깨어난 시각', tm(now), '', '', '고른 기억'];
-    lines.forEach((t,i) => T(t, 27, 151 + i*16, 11, 700, '#777'));
+    // 여정 기록: 처음 들어간 꿈 · 가장 오래 머문 꿈 · 가장 많이 고른 감정 · 꿈의 날씨
+    const nm = id => id === 'mine' ? '나의 간판' : (MP.emo(id) || {}).name || '-';
+    const first = ids.find(i => i !== 'mine'), stay = S.stay || {}, longest = Object.keys(stay).sort((a,b) => stay[b] - stay[a])[0];
+    const dur = ms => { const sec = Math.max(1, Math.round(ms/1000)); return sec >= 60 ? `${Math.floor(sec/60)}분 ${sec%60}초` : `${sec}초`; };
+    const cnt = {}; S.mems.forEach(o => cnt[o.emo] = (cnt[o.emo] || 0) + 1); const topE = Object.keys(cnt).sort((a,b) => cnt[b] - cnt[a])[0];
+    T(S.name || '이름 없는 여행자', 27, 151, 11, 700, '#777'); T(`${d.getFullYear()}.${pad2(d.getMonth()+1)}.${pad2(d.getDate())}`, 27, 167, 11, 700, '#777');
+    const rows = [['잠든 시각', tm(d)], ['깨어난 시각', tm(now)], null,
+      ['처음 들어간 꿈', first ? nm(first) : '-'], ['오래 머문 꿈', longest ? `${nm(longest)} · ${dur(stay[longest])}` : '-'],
+      ['많이 고른 감정', topE ? `${nm(topE)} ${cnt[topE]}개` : '-'], ['꿈의 날씨', S.weather ? S.weather.name : '-']];
+    rows.forEach((r, i) => { if (!r) return; T(r[0], 27, 199 + i*15, 10.5, 700, '#9a9a9a'); T(r[1], 108, 199 + i*15, 10.5, 700, '#777'); });
+    T('고른 기억', 27, 311, 11, 700, '#777');
     // 만든 간판
     x.strokeStyle = '#777'; x.lineWidth = 1; x.beginPath(); x.arc(251+77.5, 155+78.5, 77.5, 0, 7); x.stroke();
     if (S.hung){ x.save(); x.beginPath(); x.arc(328.5, 233.5, 76, 0, 7); x.clip(); x.drawImage(S.hung, 252, 157, 153, 153); x.restore(); }
