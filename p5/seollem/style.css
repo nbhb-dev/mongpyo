@@ -5,11 +5,6 @@ html, body {
   background: #FBE9F0;
   overflow: hidden;
 }
-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 canvas {
   display: block;
 }

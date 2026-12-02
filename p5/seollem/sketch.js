@@ -49,6 +49,7 @@ let mvx = 0, mvy = 0;
 async function setup() {
   const [w, h] = fitSize();
   createCanvas(w, h);
+  pixelDensity(1);   // 웹사이트: 고해상도 화면에서도 가볍게
   U = width / 960;
   const results = await Promise.allSettled(FILES.map(n => loadImage(n)));
   results.forEach((r, k) => {
@@ -67,10 +68,9 @@ async function setup() {
   }
 }
 
+// 웹사이트에서는 간판 안 화면 전체를 채움 (p5 에디터에서는 16:10으로 맞췄던 부분)
 function fitSize() {
-  let w = windowWidth, h = w / P.ratio;
-  if (h > windowHeight) { h = windowHeight; w = h * P.ratio; }
-  return [Math.floor(w), Math.floor(h)];
+  return [Math.floor(windowWidth), Math.floor(windowHeight)];
 }
 
 // 레이어에서 실제로 그려진 부분만 잘라 쓰기 위해 범위(bbox)를 계산
