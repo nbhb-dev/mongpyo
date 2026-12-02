@@ -356,7 +356,7 @@ async function enter08(s){
   const e = MP.emo(s.id); fillCard(e); S.in08 = { id: s.id, at: Date.now() };
   frame.hidden = true; frame.removeAttribute('src');
   // p5로 만든 감정 인터랙션이 있는 감정 (p5/<감정 id>/index.html)
-  const P5 = { seollem: true };
+  const P5 = { seollem: true, oeroum: true };
   if (P5[e.id]){ frame.src = `p5/${e.id}/index.html`; frame.hidden = false; }
 }
 $('#exit8').addEventListener('click', async () => { if (S.in08){ S.stay = S.stay || {}; S.stay[S.in08.id] = (S.stay[S.in08.id] || 0) + Date.now() - S.in08.at; S.in08 = null; } closeCard(); frame.hidden = true; frame.removeAttribute('src'); await backToStreet(); });
