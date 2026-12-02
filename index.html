@@ -274,7 +274,11 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #s11{background:#fff}
 #s11 h4{margin:0;font-size:20px;font-weight:700;color:var(--mauve)}
 #map11{left:61px;top:135px;width:710px;height:320px}
-#signs11{left:64px;top:557px;width:700px;height:170px;display:flex;gap:24px;align-items:center;overflow:hidden}
+#signs11{left:64px;top:557px;width:700px;height:170px;display:flex;gap:24px;align-items:center;overflow-x:auto;overflow-y:hidden;padding:0 14px;box-sizing:border-box;scrollbar-width:none;cursor:grab;--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
+#signs11::-webkit-scrollbar{display:none}
+#signs11.drag{cursor:grabbing}
+#signs11.fl{--fl:70px}
+#signs11.fr{--fr:70px}
 #signs11 img{flex:none;object-fit:contain;margin:0 -12px}
 .empty11{font-size:13px;font-weight:600;color:#A99AA2}
 #rec11{left:835px;top:75px;width:431px;height:759px}

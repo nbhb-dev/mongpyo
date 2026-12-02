@@ -425,15 +425,19 @@ function fillCard(e){
   // 점 격자 위에 지나온 꿈 경로
   function grid(c, x0, y0, W, H, dot, ids, labels, prog){
     for (let j = 0; j <= 10; j++) for (let i = 0; i <= 20; i++){ c.fillStyle = (i===10||j===5) ? '#B9A2AF' : '#777'; c.beginPath(); c.arc(x0 + i*W/20, y0 + j*H/10, dot/2, 0, 7); c.fill(); }
-    const P = ids.map(pt).filter(Boolean).map(p => { const [col,row] = MP.grid(p.v, p.a); return [x0 + col*W/20, y0 + row*H/10, p.name]; });
+    const P = ids.map(id => [id, pt(id)]).filter(q => q[1]).map(([id, p]) => { const [col,row] = MP.grid(p.v, p.a); return [x0 + col*W/20, y0 + row*H/10, p.name, dotCol(id)]; });
     // prog: 0 → 첫 점만, 1 → 두 번째 점까지 … (소수면 선이 그 사이를 그려 가는 중)
     const pr = prog == null ? P.length : prog, last = Math.floor(pr), f = pr - last;
     c.strokeStyle = '#987D8D'; c.lineWidth = labels ? 4 : 2.2; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
     P.forEach(([x,y],i) => { if (i > last + 1) return; if (!i) return c.moveTo(x,y); if (i === last + 1){ const [px,py] = P[i-1]; c.lineTo(px + (x-px)*f, py + (y-py)*f); } else c.lineTo(x,y); }); c.stroke();
     if (prog != null && last + 1 < P.length){ const [px,py] = P[last], [x,y] = P[last+1]; c.fillStyle = 'rgba(152,125,141,.35)'; c.beginPath(); c.arc(px + (x-px)*f, py + (y-py)*f, 13, 0, 7); c.fill(); }
-    P.forEach(([x,y,n], i) => { if (i > last) return; const pop = prog != null && i === last ? Math.min(1, f*4) : 1; c.globalAlpha = pop; c.fillStyle = '#987D8D'; c.beginPath(); c.arc(x, y, (labels ? 9 : 5)*(.6 + .4*pop), 0, 7); c.fill(); c.globalAlpha = 1;
+    P.forEach(([x,y,n], i) => { if (i > last) return; const pop = prog != null && i === last ? Math.min(1, f*4) : 1; c.globalAlpha = pop; c.fillStyle = labels ? '#987D8D' : P[i][3]; c.beginPath(); c.arc(x, y, (labels ? 9 : 5)*(.6 + .4*pop), 0, 7); c.fill(); c.globalAlpha = 1;
       if (labels){ c.font = '700 16px "Noto Serif KR",serif'; c.textAlign = 'center'; c.fillText(n, x, y + 30); } });
   }
+  // 여정표의 '꿈의 경로' 점: 감정 색을 살짝 반영 (기본 보라와 섞음) — 왼쪽 큰 지도는 그대로 보라
+  const mix = (h1, h2, k) => { const a = [1,3,5].map(i => parseInt(h1.slice(i, i+2), 16)), b = [1,3,5].map(i => parseInt(h2.slice(i, i+2), 16));
+    return '#' + a.map((v, i) => Math.round(v + (b[i] - v)*k).toString(16).padStart(2, '0')).join(''); };
+  const dotCol = id => { const e = id !== 'mine' && MP.emo(id); return e ? mix('#987D8D', e.col[0], .6) : '#987D8D'; };
   const pad2 = n => String(n).padStart(2,'0');
   let ids11 = [], anim11 = 0;
   function enter11(wait){
@@ -445,6 +449,7 @@ function fillCard(e){
       const fr = id === 'mine' ? { h: .946 } : S.signs[id].frame, k = 150/(im.height*fr.h);
       const el = new Image(); el.src = im.toDataURL(); el.style.height = (im.height*k) + 'px'; el.style.width = (im.width*k) + 'px'; row.appendChild(el); });
     if (!row.children.length) row.innerHTML = '<span class="empty11">아직 들어간 꿈 간판이 없어요</span>';
+    row.scrollLeft = 0; requestAnimationFrame(fade11);
     $('#wx11').textContent = S.weather ? `오늘 꿈의 날씨 · ${S.weather.name}` : '';
     drawReceipt(ids11);
     $('#stamp11').classList.remove('on');
@@ -457,12 +462,22 @@ function fillCard(e){
     let shown = -1;
     const step = now => { const p = Math.min(n - 1 + .999, (now - t0)/SEG);
       gc.clearRect(0,0,710,320); grid(gc, 3, 3, 701.8, 306.1, 5.88, ids11, true, ids11.length ? p : 0);
-      const k = Math.floor(p); while (shown < k && shown < imgs.length - 1){ shown++; imgs[shown].classList.add('on'); Snd.step && Snd.step(); }
+      const k = Math.floor(p); while (shown < k && shown < imgs.length - 1){ shown++; imgs[shown].classList.add('on'); Snd.step && Snd.step(); follow11(imgs[shown]); }
       if (p < n - 1 + .999 && ids11.length > 1) anim11 = requestAnimationFrame(step);
       else { imgs.forEach(i => i.classList.add('on')); gc.clearRect(0,0,710,320); grid(gc, 3, 3, 701.8, 306.1, 5.88, ids11, true);
         setTimeout(() => { $('#stamp11').classList.add('on'); Snd.stamp(); stamped = true; drawReceipt(ids11); }, 500); } };
     anim11 = requestAnimationFrame(step);
   }
+  // 들어간 꿈 간판: 넘치면 양 끝이 부드럽게 흐려지고, 옆으로 넘겨 볼 수 있음 (휠 · 끌기)
+  const row11 = $('#signs11');
+  function fade11(){ const r = row11, max = r.scrollWidth - r.clientWidth; r.classList.toggle('fl', r.scrollLeft > 2); r.classList.toggle('fr', max - r.scrollLeft > 2); }
+  function follow11(el){ const r = row11, R = el.offsetLeft + el.offsetWidth - r.clientWidth + 40; if (R > r.scrollLeft) r.scrollTo({ left: R, behavior: 'smooth' }); }
+  row11.addEventListener('scroll', fade11, { passive: true });
+  addEventListener('resize', fade11);
+  row11.addEventListener('wheel', e => { if (row11.scrollWidth <= row11.clientWidth) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; e.preventDefault(); row11.scrollLeft += d; }, { passive: false });
+  { let dx = null, sl = 0; row11.addEventListener('pointerdown', e => { if (row11.scrollWidth <= row11.clientWidth) return; dx = e.clientX; sl = row11.scrollLeft; row11.classList.add('drag'); row11.setPointerCapture(e.pointerId); e.preventDefault(); });
+    row11.addEventListener('pointermove', e => { if (dx == null) return; const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1; row11.scrollLeft = sl - (e.clientX - dx)/k; });
+    const up = () => { dx = null; row11.classList.remove('drag'); }; row11.addEventListener('pointerup', up); row11.addEventListener('pointercancel', up); }
   let stamped = false;
   const STAMP11 = new Image(); STAMP11.src = 'assets/fig/stamp11.png';
   function drawReceipt(ids){
@@ -484,14 +499,16 @@ function fillCard(e){
       ['처음 들어간 꿈', first ? nm(first) : '-'], ['오래 머문 꿈', longest ? `${nm(longest)} · ${dur(stay[longest])}` : '-'],
       ['많이 고른 감정', topE ? `${nm(topE)} ${cnt[topE]}개` : '-'], ['꿈의 날씨', S.weather ? S.weather.name : '-']];
     rows.forEach((r, i) => { if (!r) return; T(r[0], 27, 199 + i*15, 10.5, 700, '#9a9a9a'); T(r[1], 108, 199 + i*15, 10.5, 700, '#777'); });
-    T('고른 기억', 27, 311, 11, 700, '#777');
+    T('고른 기억', 27, 324, 11, 700, '#777');
     // 만든 간판
-    x.strokeStyle = '#777'; x.lineWidth = 1; x.beginPath(); x.arc(251+77.5, 155+78.5, 77.5, 0, 7); x.stroke();
+    // 원 테두리: 피그마처럼 연보라 점선 (여정표 테두리와 같은 결)
+    const ring = (cx, cy, r) => { x.strokeStyle = '#8F7A86'; x.lineWidth = 1.2; x.setLineDash([1.5, 2.5]); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); x.setLineDash([]); };
+    ring(251+77.5, 155+78.5, 77.5);
     if (S.hung){ x.save(); x.beginPath(); x.arc(328.5, 233.5, 76, 0, 7); x.clip(); x.drawImage(S.hung, 252, 157, 153, 153); x.restore(); }
     else T('만든 간판', 328.5, 227, 12, 900, '#777', 'center');
     // 고른 기억 10칸
     const XS = [27, 106, 186, 263, 341];
-    for (let k = 0; k < 10; k++){ const cx = XS[k%5] + 29.5, cy = (k < 5 ? 350 : 429) + 30; x.strokeStyle = '#777'; x.beginPath(); x.arc(cx, cy, 29.5, 0, 7); x.stroke();
+    for (let k = 0; k < 10; k++){ const cx = XS[k%5] + 29.5, cy = (k < 5 ? 350 : 429) + 30; ring(cx, cy, 29.5);
       const o = S.mems[k], im = o && S.objImgs[o.id]; if (im){ const s = 40/Math.max(im.width, im.height); x.filter = 'grayscale(1)'; x.drawImage(im, cx - im.width*s/2, cy - im.height*s/2, im.width*s, im.height*s); x.filter = 'none'; } }
     if (stamped && STAMP11.complete) x.drawImage(STAMP11, 26, 25, 80, 80);
     T('꿈의 경로', 27, 522, 11, 700, '#777');
