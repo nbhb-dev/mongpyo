@@ -415,9 +415,11 @@ window.Street = (() => {
       const hot = hovered === s ? 1 : 0, c = hexRGB(s.color), k = 1 + hot*.03, sway = 0;
       if (!s.empty){
         add(9e3-3, () => draw(T.glow, model(s.cx,.25,s.cz+1,0,s.w*2.4,s.w*2,flat),[...c,.55+hot*.3]), 1, 1);
+        add(vd(s.cx,s.cy,s.cz)+.6, () => draw(T.glow, model(s.cx - s.n[0]*.4,s.cy,s.cz - s.n[2]*.4,s.ang,s.w*1.9,s.h*1.9),[...c.map(v => v*.97),.5]), 0, 1);
         add(vd(s.cx,s.cy,s.cz)+.5, () => draw(T.glow, model(s.cx - s.n[0]*.3,s.cy,s.cz - s.n[2]*.3,s.ang,s.w*2,s.h*2),[...c,.35+hot*.3]), 1, 1);
       }
-      add(vd(s.cx,s.cy,s.cz)-.01, () => draw(s.tex, model(s.cx + s.n[0]*.012, s.cy, s.cz + s.n[2]*.012, s.ang+sway, s.w*k, s.h*k),[1,1,1,1],[1,1],.35), 0, 1);
+      const tk = s.empty ? 0 : .2, tint = c.map(v => 1 - (1 - v)*tk);
+      add(vd(s.cx,s.cy,s.cz)-.01, () => draw(s.tex, model(s.cx + s.n[0]*.012, s.cy, s.cz + s.n[2]*.012, s.ang+sway, s.w*k, s.h*k),[...tint,1],[1,1],.35), 0, 1);
     }
     for (const b of (hideSigns ? [] : w.bubbles)){ if (!near(b.sign.cz)) continue;
       const sg = b.sign, hot = hovered === sg ? 1 : 0; b.hot = (b.hot || 0) + (hot - (b.hot || 0))*.08;

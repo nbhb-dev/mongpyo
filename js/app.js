@@ -254,14 +254,14 @@ let curSign = null;
     fl.style.setProperty('--fr', (Math.min(innerWidth, innerHeight)*.3).toFixed(0)+'px'); } requestAnimationFrame(loop); })(); }
 // 꿈의 날씨: 고른 기억에서 가장 많은 감정이 거리의 안개·빛·바람을 정함 (같으면 먼저 고른 감정)
 const WEATHER = {
-  seollem:   { name:'맑은 빛줄기',   fog:.72, shafts:2.1, mist:.6 },
+  seollem:   { name:'맑은 빛줄기',   fog:.75, shafts:2.1, mist:.6 },
   jeulgeoum: { name:'맑은 빛줄기',   fog:.72, shafts:2.1, mist:.6 },
   huimang:   { name:'새벽 햇살',     fog:.85, shafts:1.7, mist:1 },
-  pyeonan:   { name:'고요한 안개',   fog:1.05, shafts:.8, mist:1.7 },
-  oeroum:    { name:'흩날리는 눈',   fog:1.1, shafts:.5, mist:1.2, snow:1 },
-  geurium:   { name:'흩날리는 눈',   fog:1.1, shafts:.5, mist:1.2, snow:1 },
-  buran:     { name:'짙은 안개와 바람', fog:1.65, shafts:.3, mist:2.2, sway:.08 },
-  bunno:     { name:'짙은 안개와 바람', fog:1.65, shafts:.3, mist:2.2, sway:.08 }
+  pyeonan:   { name:'고요한 안개',   fog:1, shafts:.8, mist:1.25 },
+  oeroum:    { name:'흩날리는 눈',   fog:1, shafts:.5, mist:1.1, snow:1 },
+  geurium:   { name:'흩날리는 눈',   fog:1, shafts:.5, mist:1.1, snow:1 },
+  buran:     { name:'안개와 바람', fog:1.2, shafts:.4, mist:1.4, sway:.08 },
+  bunno:     { name:'안개와 바람', fog:1.2, shafts:.4, mist:1.4, sway:.08 }
 };
 function dreamWeather(){
   const n = {}; S.mems.forEach(o => n[o.emo] = (n[o.emo] || 0) + 1);
@@ -269,7 +269,7 @@ function dreamWeather(){
   return best ? Object.assign({ emo: best }, WEATHER[best]) : { name:'옅은 안개', fog:1, shafts:1, mist:1 };
 }
 async function enter07(){
-  S.weather = dreamWeather(); $('#fogLift').style.setProperty('--fa', (.18 + .14*S.weather.fog).toFixed(2));
+  S.weather = dreamWeather(); $('#fogLift').style.setProperty('--fa', (.06 + .06*S.weather.fog).toFixed(2));
   const lit = new Set(S.mems.map(o => o.emo));
   const memories = S.mems.map(o => ({ img: S.objImgs[o.id], emo: o.emo }));
   await Street.build({ land: S.land, lit, memories, signs: S.signs, filled: S.filled, city: S.city, weather: S.weather });

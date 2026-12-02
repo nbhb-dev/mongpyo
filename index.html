@@ -29,7 +29,7 @@ p{margin:0}
 #veil{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:50;background:#fff;transition:opacity .9s ease}
 #veil.black{background:#000}
 /* 07 마우스로 안개 걷기: 커서 둘레만 맑게, 나머지는 옅은 안개 + 살짝 흐림 */
-#fogLift{position:absolute;inset:0;pointer-events:none;--mx:50%;--my:50%;--fr:190px;background:rgba(246,244,246,var(--fa,.32));backdrop-filter:blur(1.6px);-webkit-backdrop-filter:blur(1.6px);
+#fogLift{position:absolute;inset:0;pointer-events:none;--mx:50%;--my:50%;--fr:190px;background:rgba(246,244,246,var(--fa,.12));backdrop-filter:blur(.7px);-webkit-backdrop-filter:blur(.7px);
   -webkit-mask:radial-gradient(circle var(--fr) at var(--mx) var(--my),transparent 0,transparent 35%,#000 100%);mask:radial-gradient(circle var(--fr) at var(--mx) var(--my),transparent 0,transparent 35%,#000 100%);transition:opacity .6s}
 #s07.nearOn #fogLift{opacity:0}
 /* 06 배경 고를 때 화면 전체에 그 공간이 은은하게 비침 */
