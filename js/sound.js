@@ -126,6 +126,22 @@ window.Snd = (() => {
     landBus.gain.setTargetAtTime([0, .65, 1][mode], ac.currentTime, mode ? 1 : .6);
   }
 
+  // 따뜻한 건반 소리 (사인 + 배음 조금, 부드럽게 사라짐)
+  function warm(dest, f, t, vol, d = 2.5, wet = .55){ blip(dest, f, t, vol, d, { a: .02, wet }); blip(dest, f*2, t, vol*.18, d*.5, { a: .02, wet }); }
+  // 낮은 쿵 (북)
+  function kick(dest, t, vol, f = 90){ blip(dest, f*1.6, t, vol, .26, { f2: f*.45, a: .003, wet: .08 }); }
+  // 잡음 타격 (탁 · 치익)
+  function hit(dest, t, { freq = 1800, q = 1, vol = .08, dur = .12, type = 'bandpass' } = {}){
+    const sN = ac.createBufferSource(), f = ac.createBiquadFilter(), g = out(dest, .15); sN.buffer = noiseBuf(dur + .1, true);
+    f.type = type; f.frequency.value = freq; f.Q.value = q; env(g, t, .002, vol, dur); sN.connect(f); f.connect(g); sN.start(t); sN.stop(t + dur + .1); }
+  // 거친 소리용 일그러뜨림 → 필터 → 목적지
+  function drive(dest, amt, lp){ const w = ac.createWaveShaper(), n = 1024, cv = new Float32Array(n);
+    for (let i = 0; i < n; i++){ const x = i/(n - 1)*2 - 1; cv[i] = Math.tanh(x*amt); } w.curve = cv; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp;
+    const g = ac.createGain(); g.gain.value = .5; w.connect(f); f.connect(g); g.connect(dest); return w; }
+  function grit(dest, f, t, vol, d, cut){ const o = ac.createOscillator(), o2 = ac.createOscillator(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = f; o2.frequency.value = f*1.007; fl.type = 'lowpass'; fl.frequency.setValueAtTime(cut*1.6, t); fl.frequency.exponentialRampToValueAtTime(Math.max(120, cut*.5), t + d);
+    env(g, t, .004, vol, d); o.connect(fl); o2.connect(fl); fl.connect(g); g.connect(dest); o.start(t); o2.start(t); o.stop(t + d + .05); o2.stop(t + d + .05); }
+
   // ── 꿈(간판 안)마다 다른 배경 음악 ─────────────
   // 화음(미디 번호) · 빠르기 · 악기 구성으로 감정마다 다르게. 한 마디 = 4박
   const BGM = {
@@ -141,34 +157,58 @@ window.Snd = (() => {
     huimang:   { bpm: 70, chords: [[50,57,62,66],[52,59,64,68],[47,54,59,62],[55,62,67,71]], pad: .028,
       beat: (d, b, t, c, s) => { const i = b % 4; bell(d, mtof(c[i] + 12 + (i === 3 ? 12 : 0)), t, .028, 2.2, .6); if (b % 4 === 3) bell(d, mtof(c[3] + 24), t + s/2, .02, 2.6, .7); } },
     // 편안함: 따뜻하고 낮은 화음, 아주 드문드문
-    pyeonan:   { bpm: 54, chords: [[53,57,60,64],[46,58,62,65],[45,57,60,64],[43,55,58,62]], pad: .035, padLp: 700,
-      beat: (d, b, t, c) => { if (Math.random() < .45) blip(d, mtof(c[1 + (Math.random()*3|0)] + 12), t, .02, 2.4, { a: .15, wet: .6 }); } },
-    // 외로움: 거의 비어 있는 공간에 홀로 울리는 단음
-    oeroum:    { bpm: 50, chords: [[57,60,64],[53,57,60,64],[48,52,55],[52,55,59]], pad: .008,
-      beat: (d, b, t, c) => { if (Math.random() < .32) { const f = mtof(c[Math.random()*c.length|0] + 12); blip(d, f, t, .035, 3.2, { a: .005, wet: .9 }); blip(d, f*2, t, .008, 1.5, { wet: .9 }); } } },
-    // 그리움: 단조의 오르골, 내려가는 선율
-    geurium:   { bpm: 62, chords: [[52,55,59,62,66],[48,52,55,59],[45,48,52,55,59],[47,52,54,57]], pad: .02,
-      beat: (d, b, t, c, s) => { const n = c.length, i = n - 1 - (b % n); bell(d, mtof(c[i] + 24), t, .03, 2, .55); if (Math.random() < .5) bell(d, mtof(c[(i + 2) % n] + 24), t + s*.5, .018, 1.6, .55); } },
-    // 분노: 낮게 끓어오르는 소리 + 묵직한 쿵쿵
-    bunno:     { bpm: 100, chords: [[38,45,51],[38,44,50],[36,43,49],[38,45,51]], pad: .03, padType: 'sawtooth', padLp: 420,
-      beat: (d, b, t, c, s) => { blip(d, 90, t, .12, .22, { f2: 42, wet: .15 }); if (b % 2) blip(d, 80, t + s/2, .06, .16, { f2: 40, wet: .1 });
-        if (Math.random() < .2) blip(d, mtof(c[2] + 12), t, .02, .4, { type: 'sawtooth', wet: .3 }); } },
-    // 불안: 어긋난 음들이 떨리고, 불규칙한 심장 소리와 핑
-    buran:     { bpm: 84, chords: [[60,62,66,68],[61,63,67,69],[59,61,65,67],[60,62,66,68]], pad: .016, tremolo: 6.5,
-      beat: (d, b, t, c, s) => { if (Math.random() < .7){ const o = R(-.06, .06)*s; blip(d, 70, t + o, .09, .14, { f2: 45, wet: .1 }); blip(d, 64, t + o + .2, .06, .14, { f2: 42, wet: .1 }); }
-        if (Math.random() < .4) blip(d, mtof(c[Math.random()*c.length|0] + 24) * R(.985, 1.015), t + R(0, s), .02, .9, { wet: .8 }); } }
+    // 편안함: 요람처럼 느리게 오가는 따뜻한 낮은 음 (자장가)
+    pyeonan:   { bpm: 58, chords: [[41,53,57,60,64],[45,52,55,60],[46,53,57,62],[48,55,60,64]], pad: .03, padLp: 600,
+      beat: (d, b, t, c, s) => { const rock = [0, 2, 3, 2][b % 4];
+        warm(d, mtof(c[rock] + 12), t, rock ? .026 : .034, 3.2);
+        if (b % 4 === 0) warm(d, mtof(c[0]), t, .03, 4.5);
+        if (b % 8 === 6 && Math.random() < .7) warm(d, mtof(c[c.length - 1] + 12), t + s*.5, .018, 3); } },
+    // 외로움: 텅 빈 넓은 곳 — 낮게 숨 쉬는 한 음 위로, 혼자 부르는 두 음이 울리고, 한참 뒤 아주 멀리서 희미하게 되돌아옴
+    oeroum:    { bpm: 48, gain: 1.3, chords: [[45,52]], pad: .016, padLp: 500,
+      beat: (d, b, t, c, s) => { const ph = b % 16;
+        if (ph === 0){ warm(d, mtof(76), t, .04, 4, .9); warm(d, mtof(71), t + s*1.2, .034, 5, .9); }
+        if (ph === 8 && Math.random() < .8){ warm(d, mtof(76), t, .011, 4, 1); warm(d, mtof(71), t + s*1.2, .009, 5, 1); }   // 멀리서 대답 없는 메아리
+        if (ph === 12 && Math.random() < .35) warm(d, mtof(Math.random() < .5 ? 69 : 72), t, .016, 4, .95); } },
+    // 그리움: 어둑한 단조, 오래 끄는 선율이 메아리처럼 몇 번 되돌아옴
+    geurium:   { bpm: 56, chords: [[38,50,53,57],[34,50,53,57],[31,50,55,58],[33,49,52,57]], pad: .024, padLp: 650,
+      mel: [[69, 67, 65, 64], [65, 64, 62, 60], [62, 64, 65, 67], [64, 61, 57, 0]],
+      beat: (d, b, t, c, s) => { const bar = Math.floor(b/4) % 4, n = BGM.geurium.mel[bar][b % 4];
+        if (n && (b % 2 === 0 || Math.random() < .55)){ const f = mtof(n), g = b % 2 ? .02 : .03;
+          warm(d, f, t, g, 2.6, .7); warm(d, f, t + .52, g*.4, 2, .85); warm(d, f, t + 1.04, g*.16, 2, .9); }
+        if (b % 4 === 0) warm(d, mtof(c[0] + 12), t, .022, 4); } },
+    // 분노: 거칠게 몰아치는 낮은 베이스 + 쿵 · 탁 박자 + 날카롭게 부딪히는 화음, 점점 열리는 필터
+    bunno:     { bpm: 128, gain: .25, chords: [[38,39,45],[38,39,45],[36,37,43],[41,42,48]], pad: .018, padType: 'sawtooth', padLp: 380,
+      setup: st => { st.dist = drive(st.bus, 6, 900); },
+      beat: (d, b, t, c, s, st) => { const bar = Math.floor(b/4), open = 500 + 1400*((b % 16)/16);
+        kick(d, t, b % 4 === 0 ? .32 : .22);
+        if (b % 2) hit(d, t, { freq: 1900, q: .9, vol: .09, dur: .12 });
+        for (let k = 0; k < 2; k++) grit(st.dist, mtof(c[0] - 12 + (k && b % 4 === 3 ? 1 : 0)), t + k*s/2, .06, s*.42, open);
+        if (b % 4 === 0 || (b % 4 === 2 && bar % 2)) c.forEach(m => grit(st.dist, mtof(m + 12), t + (b % 4 ? s/2 : 0), .028, .22, open + 800));
+        if (b % 16 === 15) swell(d, t, { freq: 400, f2: 5000, q: .6, vol: .08, a: s*.9, d: .4, type: 'highpass' }); } },
+    // 불안: 고르지 않은 째깍 소리, 점점 빨라졌다 멈칫하는 심장, 서로 어긋나 맥놀이하는 높은 음, 밑에서 꿈틀대는 낮은 소리
+    buran:     { bpm: 92, gain: .5, chords: [[60,66],[61,67],[59,65],[60,66]], pad: .012, tremolo: 7.5,
+      setup: st => { [[880, 886.5], [1318.5, 1312]].forEach(([f1, f2]) => [f1, f2].forEach(f => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .006; o.connect(g); g.connect(st.bus); o.start(); st.padNodes.push(o); }));
+        st.rum = setInterval(() => { if (bgmCur === st) swell(st.bus, ac.currentTime, { freq: 90, f2: 220, q: 1.5, vol: .12, a: R(2, 4), d: R(2, 4), type: 'lowpass' }); }, 6500); },
+      beat: (d, b, t, c, s) => { const cyc = b % 32, speed = 1 + cyc/16;
+        // 째깍: 가끔 건너뛰거나 두 번 침
+        if (Math.random() > .12){ blip(d, 3200, t, .02, .02, { type: 'square', wet: .05 }); if (Math.random() < .2) blip(d, 3600, t + s*.27, .014, .02, { type: 'square', wet: .05 }); }
+        blip(d, 2600, t + s/2 + R(-.03, .03), .012, .02, { type: 'square', wet: .05 });
+        // 심장: 32박마다 점점 빨라졌다가 멈칫
+        if (cyc < 30){ const per = s * 2 / speed; for (let k = 0; k * per < s - .01; k++){ const tt = t + k*per; kick(d, tt, .16, 60); kick(d, tt + .17, .1, 52); } }
+        // 반음씩 미끄러져 내려가는 핑
+        if (Math.random() < .3){ const f = mtof(c[Math.random()*c.length|0] + 24); blip(d, f, t + R(0, s), .022, 1.2, { f2: f*.94, wet: .8 }); } } }
   };
   let bgmCur = null;
   function bgm(id){
     if (!ensure()) return; bgmStop(); const C = BGM[id]; if (!C) return;
-    const now = ac.currentTime, bus = ac.createGain(); bus.gain.setValueAtTime(0, now); bus.gain.linearRampToValueAtTime(1.3, now + 2.5); bus.connect(master);
+    const now = ac.currentTime, bus = ac.createGain(); bus.gain.setValueAtTime(0, now); bus.gain.linearRampToValueAtTime(1.3 * (C.gain || 1), now + 2.5); bus.connect(master);
     pad.gain.setTargetAtTime(0, now, .8);                 // 꿈 밖의 배경음은 잠시 낮춤
     const spb = 60 / C.bpm, st = { id, bus, beat: 0, t0: now + .3, padNodes: [], chordIdx: -1 };
     // 화음 패드
     const padG = ac.createGain(); padG.gain.value = C.pad; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = C.padLp || 1400;
     padG.connect(lp); lp.connect(bus); const ps = ac.createGain(); ps.gain.value = .5; lp.connect(ps); ps.connect(verb);
     if (C.tremolo){ const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = C.tremolo; lg.gain.value = C.pad*.6; l.connect(lg); lg.connect(padG.gain); l.start(); st.padNodes.push(l); }
-    st.padG = padG; st.spb = spb; st.C = C;
+    st.padG = padG; st.spb = spb; st.C = C; if (C.setup) C.setup(st);
     st.timer = setInterval(() => bgmTick(st), 60); bgmCur = st; bgmTick(st);
   }
   function setChord(st, chord, t){
@@ -182,12 +222,12 @@ window.Snd = (() => {
     while (st.t0 + st.beat*spb < ac.currentTime + .25){
       const t = st.t0 + st.beat*spb, ci = Math.floor(st.beat/4) % C.chords.length, c = C.chords[ci];
       if (st.beat % 4 === 0) setChord(st, c, t);
-      C.beat(st.bus, st.beat, t, c, spb);
+      C.beat(st.bus, st.beat, t, c, spb, st);
       st.beat++;
     }
   }
   function bgmStop(){
-    if (!bgmCur || !ac) return; const st = bgmCur, now = ac.currentTime; bgmCur = null; clearInterval(st.timer);
+    if (!bgmCur || !ac) return; const st = bgmCur, now = ac.currentTime; bgmCur = null; clearInterval(st.timer); clearInterval(st.rum);
     st.bus.gain.cancelScheduledValues(now); st.bus.gain.setValueAtTime(st.bus.gain.value, now); st.bus.gain.linearRampToValueAtTime(0, now + 1.4);
     setTimeout(() => { try { st.bus.disconnect(); (st.voices || []).forEach(v => v.o.stop()); st.padNodes.forEach(n => n.stop()); } catch(e) {} }, 1800);
     pad.gain.setTargetAtTime(.045, now, 1.2);
