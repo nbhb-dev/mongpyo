@@ -40,7 +40,7 @@ window.MP = {
     { id:'cassette', name:'카세트테이프', emo:'geurium' },
     { id:'hourglass',name:'모래시계',    emo:'buran' }
   ],
-  LANDS: [ { id:'field', name:'들판' }, { id:'city', name:'도시' }, { id:'sea', name:'바다' } ],
+  LANDS: [ { id:'field', name:'들판' }, { id:'forest', name:'숲길' }, { id:'city', name:'도시' }, { id:'sea', name:'바다' }, { id:'sky', name:'구름 위' } ],
   emo(id){ return this.EMO.find(e => e.id === id); },
   // 격자 좌표 (20×10): 열 = (정서+1)×10, 행 = (1−각성)×10
   grid(v, a){ return [(v + 1) * 10, (1 - a) * 10]; },

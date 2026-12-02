@@ -191,11 +191,12 @@ $('#back7').addEventListener('click', async () => {
 });
 
 // 06: 풍경 카드 — 피그마 자리표시 그대로 (사진은 assets/land/<id>.jpg 를 넣으면 그 사진이 들어감)
-let landIdx = 1;
+let landIdx = 2;
 function landBox(id){ const d = document.createElement('div'); d.className = 'ph'; d.textContent = '풍경 사진';
   const im = new Image(); im.alt = ''; im.draggable = false; im.onload = () => { d.textContent = ''; d.appendChild(im); }; im.src = `assets/land/${id}.jpg`; return d; }
 // 06: 세 장이 이어진 원형 띠처럼 부드럽게 돌아감 (끌기 · 양옆 누르기 · 화살표 · 휠)
-const LC = window.__LC = { pos: 1, target: 1, cards: [], raf: 0, drag: null };
+const LC = window.__LC = { pos: 2, target: 2, vel: 0, cards: [], raf: 0, drag: null };
+const NL = MP.LANDS.length, wrap = i => ((Math.round(i) % NL) + NL) % NL;
 function renderLands(){
   const L = $('#land');
   if (!LC.cards.length){
@@ -206,25 +207,31 @@ function renderLands(){
     const area = $('#s05');
     area.addEventListener('pointerdown', e => { if ($('#s06ui').hidden || e.target.closest('#go6')) return; e.preventDefault(); LC.drag = { x: e.clientX, p: LC.pos }; LC.moved = false; });
     addEventListener('pointermove', e => { if (!LC.drag) return; const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1, dx = (e.clientX - LC.drag.x)/k;
-      if (Math.abs(dx) > 6) LC.moved = true; LC.target = LC.pos = LC.drag.p - dx/246; });
-    const endDrag = () => { if (!LC.drag) return; LC.drag = null; if (LC.moved){ go(Math.round(LC.pos)); setTimeout(() => LC.moved = false, 0); } };
+      if (Math.abs(dx) > 6) LC.moved = true; const np = LC.drag.p - dx/246; LC.vel = LC.vel*.6 + (np - LC.pos)*.4; LC.target = LC.pos = np; });
+    // 놓을 때 손의 속도를 이어받아 미끄러지듯 다음 장으로
+    const endDrag = () => { if (!LC.drag) return; LC.drag = null; if (LC.moved){ go(Math.round(LC.pos + Math.max(-1.4, Math.min(1.4, LC.vel*7)))); setTimeout(() => LC.moved = false, 0); } };
     addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
     area.addEventListener('wheel', e => { if ($('#s06ui').hidden) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : 0; if (Math.abs(d) > 20 && !LC.wheelLock){ LC.wheelLock = true; go(LC.target + Math.sign(d)); setTimeout(() => LC.wheelLock = false, 450); } }, { passive: true });
   }
   if (!LC.raf) loopLands();
 }
-const relOf = i => { let r = ((i - LC.pos) % 3 + 4.5) % 3 - 1.5; return r; };
-function go(t){ LC.target = t; hideGuide('#hint6'); Snd.click(); const idx = ((Math.round(t) % 3) + 3) % 3; landIdx = idx; S.land = MP.LANDS[idx].id; }
+const relOf = i => ((i - LC.pos) % NL + NL*1.5) % NL - NL/2;
+function go(t){ if (Math.round(t) !== Math.round(LC.target)) Snd.click(); LC.target = Math.round(t); hideGuide('#hint6'); landIdx = wrap(t); S.land = MP.LANDS[landIdx].id; }
+const ease = x => x*x*(3 - 2*x);
 function loopLands(){
-  if (!LC.drag) LC.pos += (LC.target - LC.pos)*.12;
+  // 스프링: 목표를 향해 가속했다가 부드럽게 감속하며 멈춤 (딱 떨어지지 않게)
+  if (!LC.drag){ LC.vel += (LC.target - LC.pos)*.032; LC.vel *= .82; LC.pos += LC.vel; if (Math.abs(LC.target - LC.pos) < .0005 && Math.abs(LC.vel) < .0005){ LC.pos = LC.target; LC.vel = 0; } }
   LC.cards.forEach((b, i) => {
-    const r = relOf(i), a = Math.abs(r), t = Math.min(a, 1);
-    const w = 281 - 89.1*t, h = 192 - 64.1*t, top = 325 + 64*t, cx = 665 + Math.sign(r)*246.6*a;
-    b.style.cssText = `left:${(cx - w/2).toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;z-index:${10 - Math.round(a*3)};opacity:${a <= 1 ? 1 : Math.max(0, 1 - (a-1)*2.2)}`;
-    const ph = b.firstChild; ph.style.height = h.toFixed(1) + 'px'; ph.style.borderColor = `rgba(152,125,141,${(1 - t).toFixed(2)})`;
-    const sp = b.lastChild; sp.style.top = (h + 14 - 6*t).toFixed(1) + 'px'; sp.style.fontSize = (20 - 4*t).toFixed(1) + 'px'; sp.style.fontWeight = t < .5 ? 900 : 700;
+    const r = relOf(i), a = Math.abs(r), sg = Math.sign(r);
+    const t1 = ease(Math.min(a, 1)), t2 = ease(Math.max(0, Math.min(a - 1, 1)));
+    const w = 281 - 89.1*t1 - 58*t2, h = w*.6833, top = 325 + 64*t1 + 22*t2;
+    const cx = 665 + sg*(246.6*Math.min(a, 1) + 196*Math.max(0, Math.min(a - 1, 1.6)));
+    const op = a <= 1 ? 1 : a <= 2 ? 1 - .45*t2 : Math.max(0, .55 - (a - 2)*1.6);
+    b.style.cssText = `left:${(cx - w/2).toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;z-index:${20 - Math.round(a*4)};opacity:${op.toFixed(3)};transform:perspective(900px) rotateY(${(-r*9).toFixed(2)}deg);pointer-events:${a > 2.3 ? 'none' : 'auto'}`;
+    const ph = b.firstChild; ph.style.height = h.toFixed(1) + 'px'; ph.style.borderColor = `rgba(152,125,141,${(1 - t1).toFixed(2)})`; ph.style.filter = `brightness(${(1 - .05*t1 - .06*t2).toFixed(3)})`;
+    const sp = b.lastChild; sp.style.top = (h + 14 - 6*t1).toFixed(1) + 'px'; sp.style.fontSize = (20 - 4*t1 - 2*t2).toFixed(1) + 'px'; sp.style.fontWeight = t1 < .5 ? 900 : 700;
   });
-  S.land = MP.LANDS[((Math.round(LC.target) % 3) + 3) % 3].id;
+  S.land = MP.LANDS[wrap(LC.target)].id;
   LC.raf = $('#s06ui').hidden ? 0 : requestAnimationFrame(loopLands);
 }
 window.addEventListener('keydown', e => { if ($('#s06ui').hidden || !$('#s05').classList.contains('on')) return; if (e.key==='ArrowLeft') go(LC.target - 1); if (e.key==='ArrowRight') go(LC.target + 1); });
@@ -245,7 +252,7 @@ async function enter07(){
 }
 Street.onStep = () => Snd.step();
 // 항상 떠 있는 여행자 정보 칸
-const LANDNAME = { city:'도시', field:'들판', sea:'바다' };
+const LANDNAME = { city:'도시', field:'들판', sea:'바다', forest:'숲길', sky:'구름 위' };
 let lastInfo = '';
 function placeName(t){ const el = $('#place'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
 Street.onProgress = ({ hovered, pos, signs }) => {

@@ -8,7 +8,7 @@ window.Street = (() => {
   function order(mems){ const seq = []; for (const m of mems) if (m.emo && !seq.includes(m.emo)) seq.push(m.emo);
     for (const e of ALL) if (!seq.includes(e)) seq.push(e); EMPTY_AT.forEach(i => seq.splice(i, 0, null)); return seq; }
   const CFG = { end: -190, eye: 4.0, fov: 60, fogDensity: .0078, walk: .00032, step: 17 };
-  const FOG = { city:[.9,.9,.9], field:[.92,.92,.92], sea:[.91,.91,.91] };
+  const FOG = { city:[.9,.9,.9], field:[.92,.92,.92], sea:[.91,.91,.91], forest:[.86,.86,.86], sky:[.95,.95,.96] };
   const L = (() => { const v = [-.45,.78,.42], n = Math.hypot(...v); return v.map(x => x/n); })();
   let onStep = null, hideSigns = false, gl, canvas, prog, U = {}, T = {}, world = null, run = false, raf = 0, last = 0, walkPhase = 0;
   let P, V, hovered = null, onPick = null, onProgress = null, land = 'city';
@@ -147,6 +147,21 @@ window.Street = (() => {
       for (const l of world.lamps) l.banner = R() < .7;
       for (const b of world.buildings){ b.units = []; const n = Math.floor(b.h/7); for (let j = 1; j < n; j++) if (R() < .45) b.units.push([rr(-.4,.4)*b.w, 5 + j*6.5 + rr(-1,1)]); b.awn = R() < .6; }
       for (let z = 4; z > -280; z -= 12) for (const sd of [-1,1]) world.trees.push({ x: sd*10.6, z: z + rr(-1.5,1.5) + (sd>0?6:0), h: rr(6.5,8.5), r: rr(2.3,3.1) });
+    } else if (land === 'forest'){
+      // 숲길: 양옆으로 빽빽한 나무 · 나뭇잎 사이로 내려오는 빛줄기 · 낮게 깔린 안개
+      for (let z = 14; z > -300; z -= rr(2.2,4.2)) for (const sd of [-1,1]){ world.trees.push({ x: sd*rr(8.5,13), z: z + rr(-1,1), h: rr(10,15), r: rr(2.8,4) });
+        if (R() < .8) world.trees.push({ x: sd*rr(14,30), z: z + rr(-2,2), h: rr(11,18), r: rr(3.2,4.8) }); if (R() < .5) world.trees.push({ x: sd*rr(30,55), z: z + rr(-3,3), h: rr(13,20), r: rr(4,5.5) }); }
+      for (let z = -10; z > -300; z -= 15) world.props.push({ k:'mist', z });
+      for (let z = -16; z > -300; z -= rr(16,28)) world.props.push({ k:'shaft', x: rr(-9,9), z, r: rr(-.4,.4) });
+      for (let z = 0; z > -300; z -= rr(5,9)) world.props.push({ k:'stone', x: (R()<.5?-1:1)*rr(4.2,7), z, s: rr(.4,1.1) });
+      for (let z = -8; z > -300; z -= 22) for (const sd of [-1,1]) world.lamps.push({ side: sd, z: z - (sd > 0 ? 11 : 0), lantern: true });
+    } else if (land === 'sky'){
+      // 구름 위: 떠 있는 돌길 · 발밑 구름 바다 · 공중에 떠 있는 문틀
+      for (let z = 14; z > -300; z -= 4.6) world.posts.push(z);
+      for (let i = 0; i < 220; i++) world.props.push({ k:'cloud', x: rr(-140,140), y: rr(-6,-1.5), z: rr(-330,40), s: rr(14,34) });
+      for (let i = 0; i < 46; i++){ const sd = R()<.5?-1:1; world.props.push({ k:'puff', x: sd*rr(22,110), y: rr(2,40), z: rr(-340,0), s: rr(12,30) }); }
+      for (const z of [-30,-75,-118,-165,-212,-260]) world.props.push({ k:'arch', x: (Math.round(z/10)%2 ? 1 : -1)*rr(16,30), y: rr(3,12), z, r: rr(-.6,.6), s: rr(.8,1.4) });
+      for (let i = 0; i < 26; i++) world.props.push({ k:'rock', x: (R()<.5?-1:1)*rr(12,60), y: rr(-1,22), z: rr(-320,10), s: rr(.6,2.4), ph: rr(0,6.28) });
     } else if (land === 'field'){
       for (let i=0;i<60;i++){ const sd = R()<.5?-1:1; world.trees.push({ x: sd*rr(9,40), z: rr(-260,10), h: rr(6,11), r: rr(2.5,4) }); }
     } else {
@@ -296,6 +311,22 @@ window.Street = (() => {
           draw(T.white, model(x - l.side*.48,5.35,l.z,l.side<0?-Math.PI/2:Math.PI/2,.86,2.1),[.95,.94,.95,1]); draw(T.white, model(x - l.side*.48,5.35,l.z-.003*l.side,l.side<0?-Math.PI/2:Math.PI/2,.62,.04),[.55,.5,.53,1]); } }
       // 가로수 줄기
       for (const tr of w.trees){ if (!near(tr.z)) continue; box(tr.x, tr.h*.3, tr.z, .32, tr.h*.6, .32, 0, [.36,.34,.32]); }
+    } else if (land === 'forest'){
+      draw(T.grass, model(0,0,-140,0,300,330,flat),[.72,.72,.72,1],[30,32]);
+      draw(T.grass, model(0,.01,-140,0,7.5,330,flat),[1,.98,.95,1],[1,40]);
+      for (const sx of [-1,1]) draw(T.grass, model(sx*4.6,.012,-140,0,1.6,330,flat),[.86,.85,.83,1],[1,60]);
+      for (const tr of w.trees){ if (!near(tr.z)) continue; box(tr.x, tr.h*.36, tr.z, .5, tr.h*.72, .5, 0, [.3,.29,.28]); }
+      for (const p of w.props) if (p.k === 'stone' && near(p.z)) box(p.x, p.s*.25, p.z, p.s, p.s*.5, p.s*.8, p.x*.3, [.55,.55,.56]);
+      for (const l of w.lamps){ if (!near(l.z)) continue; const x = l.side*6.6;
+        box(x,1.6,l.z,.16,3.2,.16,0,[.33,.32,.31]); box(x,3.3,l.z,.5,.6,.5,0,[.9,.9,.9]); box(x,3.65,l.z,.62,.1,.62,0,[.3,.3,.3]); }
+    } else if (land === 'sky'){
+      for (const z of w.posts){ if (!near(z)) continue; const bob = Math.sin(t*.0008 + z*.7)*.06;
+        box(0,-.15+bob,z,4.2,.5,3.9,Math.sin(z)*.03,[.88,.87,.86]); box(0,-.6+bob,z,3.4,.5,3.1,Math.sin(z)*.03,[.7,.7,.7]); }
+      for (const p of w.props){ if (!near(p.z)) continue;
+        if (p.k === 'arch'){ const y = p.y + Math.sin(t*.0005 + p.z)*.4, c = [.9,.9,.9], h = 5*p.s, ww = 2.6*p.s;
+          box(p.x - ww/2, y, p.z, .3, h, .3, p.r, c); box(p.x + ww/2, y, p.z, .3, h, .3, p.r, c); box(p.x, y + h/2, p.z, ww + .3, .3, .3, p.r, c); }
+        if (p.k === 'rock'){ const y = p.y + Math.sin(t*.0006 + p.ph)*.5; box(p.x, y, p.z, p.s*1.4, p.s*.7, p.s, p.ph, [.78,.78,.79]); box(p.x, y - p.s*.5, p.z, p.s*.8, p.s*.5, p.s*.6, p.ph, [.6,.6,.62]); }
+      }
     } else if (land === 'field'){
       draw(T.grass, model(0,0,-140,0,300,330,flat),[.95,.95,.95,1],[24,26]);
       for (const tr of w.trees) box(tr.x, tr.h*.3, tr.z, .35, tr.h*.6, .35, 0, [.36,.34,.32]);
@@ -311,6 +342,7 @@ window.Street = (() => {
       const metal = [.93,.92,.92];
       box(s.poleX, (armY+.4)/2, s.cz, .3, armY+.4, .3, 0, metal);
       box(s.poleX, .2, s.cz, .8, .4, .8, 0, [.8,.79,.79]);
+      if (land === 'sky'){ box(s.poleX, -.4, s.cz, 2.6, .8, 2.6, .2, [.85,.84,.83]); box(s.poleX, -1.1, s.cz, 1.6, .7, 1.6, .2, [.66,.66,.67]); }
       box(s.poleX, armY+.5, s.cz, .42, .2, .42, 0, metal);
       const ax = (s.poleX+armEnd)/2, al = Math.abs(s.poleX-armEnd);
       box(ax, armY, s.cz, al, .22, .22, s.ang, metal);
@@ -327,8 +359,9 @@ window.Street = (() => {
         draw(s.sil, model(s.cx + s.n[0]*d, s.cy, s.cz + s.n[2]*d, s.ang+sway, s.w, s.h), [k,k,k*1.01,1], [1,1], .6); }
     }
     // 나뭇잎 (교차한 두 면)
-    for (const tr of w.trees){ if (land === 'sea' || !near(tr.z)) continue; const y = tr.h*.72;
-      for (const r of [0, Math.PI/2]) draw(T.leaf, model(tr.x, y, tr.z, r + .3, tr.r*2, tr.r*1.8), [1,1,1,1]); }
+    for (const tr of w.trees){ if (land === 'sea' || land === 'sky' || !near(tr.z)) continue; const y = tr.h*.72;
+      const lk = land === 'forest' ? .8 : 1; for (const r of [0, Math.PI/2]) draw(T.leaf, model(tr.x, y, tr.z, r + .3, tr.r*2, tr.r*1.8), [lk,lk,lk,1]);
+      if (land === 'forest') for (const r of [.8, 2.4]) draw(T.leaf, model(tr.x, y + tr.r*.7, tr.z, r, tr.r*1.6, tr.r*1.5), [.88,.88,.88,1]); }
     setCut(0);
 
     // ── 반투명·빛 (뒤에서 앞으로) ──
@@ -341,23 +374,27 @@ window.Street = (() => {
       add(9e3-1, () => draw(T.glow, model(s.cx,.03,s.cz,0,s.w*1.3,1.8,flat),[0,0,0,.22]), 0); }
     for (const p of w.props){ if (!near(p.z)) continue;
       if (p.k === 'mist') add(vd(0,.8,p.z), () => draw(T.glow, model(0,.9,p.z,0,40,3.2),[1,1,1,.16],[1,1],.4), 1);
+      else if (p.k === 'cloud') add(vd(p.x,p.y,p.z), () => { draw(T.glow, model(p.x,p.y-.6,p.z,0,p.s,p.s*.8,flat),[.8,.8,.83,.35],[1,1],.6); draw(T.glow, model(p.x,p.y,p.z,0,p.s,p.s*.8,flat),[1,1,1,.85],[1,1],.6); }, 0);
+      else if (p.k === 'puff') add(vd(p.x,p.y,p.z), () => { draw(T.glow, model(p.x,p.y-p.s*.08,p.z,cam.yaw,p.s,p.s*.55),[.82,.82,.85,.35],[1,1],.6); draw(T.glow, model(p.x,p.y,p.z,cam.yaw,p.s*.9,p.s*.5),[1,1,1,.8],[1,1],.6); }, 0);
       else if (p.k === 'shaft') add(vd(p.x,14,p.z), () => draw(T.glow, model(p.x,14,p.z,cam.yaw,5,36,0,p.r),[1,.98,.99,.22],[1,1],.5), 1);
       else if (p.k === 'puddle') add(9e3-.5, () => draw(T.glow, model(p.x,.02,p.z,0,p.w,p.d,flat),[.97,.97,1,.35]), 1);
     }
     // 전깃줄 (가로등 사이를 늘어져 잇는 선)
-    for (const l of w.lamps){ if (l.side > 0 || !near(l.z)) continue; const z = l.z, y0 = 7.5;
+    for (const l of w.lamps){ if (l.lantern || l.side > 0 || !near(l.z)) continue; const z = l.z, y0 = 7.5;
       for (let k = 0; k < 6; k++){ const u0 = k/6, u1 = (k+1)/6, xa = -7.2 + u0*14.4, xb = -7.2 + u1*14.4, sag = t => y0 - Math.sin(t*Math.PI)*.9;
         const xm = (xa+xb)/2, ym = (sag(u0)+sag(u1))/2, ang = Math.atan2(sag(u1)-sag(u0), xb-xa);
         add(vd(xm,ym,z), () => draw(T.white, model(xm,ym,z,0,(xb-xa)*1.02,.035,0,ang),[.25,.25,.25,.85]), 0); } }
     // 전깃줄 위 작은 전구들 (반짝임)
-    for (const l of w.lamps){ if (l.side > 0 || !near(l.z) || l.z < pz - 160) continue;
+    for (const l of w.lamps){ if (land !== 'city' || l.side > 0 || !near(l.z) || l.z < pz - 160) continue;
       for (let k = 1; k < 12; k++){ const u = k/12, x = -7.2 + u*14.4, y = 7.5 - Math.sin(u*Math.PI)*.9 - .12, tw = .55 + .45*Math.sin(t*.002 + k*1.7 + l.z);
         add(vd(x,y,l.z), () => draw(T.glow, model(x,y,l.z,cam.yaw,.55,.55),[1,.95,.9,.55*tw]), 1); } }
     // 창문 불빛
     if (land === 'city') for (const b of w.buildings){ if (!b.wins || b.zc > pz + 25 || b.zc < pz - 170) continue; const face = b.side*(12.7 + b.set) - b.side*.1;
       for (const [dz, y, k] of b.wins) add(vd(face,y,b.zc+dz), () => draw(T.glow, model(face,y,b.zc+dz,b.side<0?Math.PI/2:-Math.PI/2,2.6,1.9),[1,.97,.93,.32*k],[1,1],.7), 1); }
     // 가로등 빛
-    for (const l of w.lamps){ if (!near(l.z)) continue; const x = l.side*7.2 - l.side*1.7;
+    for (const l of w.lamps){ if (!near(l.z)) continue;
+      if (l.lantern){ const x = l.side*6.6; add(vd(x,3.3,l.z), () => draw(T.glow, model(x,3.3,l.z,cam.yaw,1.8,1.8),[1,.9,.75,.85]), 1); add(9e3-2, () => draw(T.glow, model(x,.05,l.z,0,4.5,4.5,flat),[1,.9,.75,.3]), 1); continue; }
+      const x = l.side*7.2 - l.side*1.7;
       add(vd(x,7.3,l.z), () => draw(T.glow, model(x,7.25,l.z,cam.yaw,2.2,2.2),[1,.88,.7,.9]), 1);
       add(9e3-2, () => draw(T.glow, model(x,.23,l.z,0,6,6,flat),[1,.9,.75,.35]), 1); }
     // 간판: 감정 색 빛 + 앞면 그래픽
