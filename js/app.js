@@ -123,8 +123,13 @@ function prep03(){
 }
 $('#fold').addEventListener('click', () => { Snd.paper(); $('#paper').classList.add('flip'); setTimeout(() => $('#tname').focus({ preventScroll:true }), 1300); });
 $('#tname').addEventListener('keydown', e => { if (e.key === 'Enter') $('#enter').click(); });
-$('#enter').addEventListener('click', async () => { Snd.stamp();
-  S.name = ($('#tname').value || '').trim() || '이름 없는 여행자';
+let entering = false;
+$('#tname').addEventListener('input', () => $('#tnameMsg').classList.remove('on'));
+$('#enter').addEventListener('click', async () => {
+  const nm = ($('#tname').value || '').trim();
+  if (!nm){ const f = $('#tname'), m = $('#tnameMsg'); m.classList.add('on'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); f.focus({ preventScroll:true }); return; }
+  if (entering) return; entering = true; Snd.stamp();
+  S.name = nm;
   $('#stamp').classList.add('on'); await wait(900);
   $('#paper').classList.add('fold'); await wait(1000);
   await fadeTo('s05', 'white', 700, 300); start05();
