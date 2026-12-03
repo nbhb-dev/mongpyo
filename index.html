@@ -308,10 +308,11 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #kWorld>*{pointer-events:auto}
 #wCv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;transition:opacity 1s ease}
 #wCv.off{opacity:0;pointer-events:none}
+#kGlow{transition:opacity 1s ease}
 #wCv.drag{cursor:grabbing}
 #wCv.hov{cursor:pointer}
 #kWorld h4,#kCnt,#kLive,#hint12b{pointer-events:none!important;text-shadow:0 0 10px #fff,0 0 4px #fff}
-#hint12b{left:665px;top:742px}
+#hint12b{left:665px;top:40px}
 #kMine{left:493px;top:783px;width:183px}
 #wTip{pointer-events:none!important;transform:translate(-50%,-100%);padding:0;text-align:center;white-space:nowrap;opacity:0;transition:opacity .25s;text-shadow:0 0 10px #fff,0 0 4px #fff,0 0 2px #fff}
 #wTip.on{opacity:1}
@@ -573,7 +574,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 <section class="scene" id="s12" aria-label="꿈 보관소">
   <canvas id="wCv"></canvas>
   <div class="stage">
-    <img class="a nopt" src="assets/fig/glow03.png" alt="" style="left:95px;top:0;width:1140px;height:900px">
+    <img id="kGlow" class="a nopt" src="assets/fig/glow03.png" alt="" style="left:95px;top:0;width:1140px;height:900px">
     <div id="kWrite" class="a">
       <h4 class="t" style="left:64px;top:75px">꿈 보관소</h4>
       <p class="t" id="kIntro">깨어나면 꿈은 금세 흐려집니다.<br>오늘 밤 몽표에서의 꿈을 한 줄로 적어 보관소에 맡겨 두어요.<br>맡긴 꿈은 보관소에 남아, 다음에 잠들 때 다시 꺼내 봅니다.</p>
@@ -587,14 +588,14 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
       <button class="btn" id="kBack">← 여정표로</button>
     </div>
     <div id="kWorld" class="a">
-      <h4 class="t" style="left:64px;top:75px">꿈 보관소</h4>
+      <h4 class="t" style="left:64px;top:75px">꿈의 골목</h4>
       <p class="t" id="kCnt"></p>
       <p class="t" id="kLive"></p>
       <div id="wTip" class="a"><b></b><span></span><em></em></div>
-      <div class="guide" id="hint12b">끌어서 꿈 세계를 둘러봅니다<br>별자리를 누르면 그 꿈이 펼쳐집니다</div>
+      <div class="guide" id="hint12b">끌거나 방향키로 골목을 걷습니다<br>가게를 누르면 그 꿈이 열립니다</div>
       <button class="btn" id="kAgain">다시 잠들기</button>
       <button class="btn" id="kBack2">← 여정표로</button>
-      <button class="btn" id="kMine">나의 꿈으로</button>
+      <button class="btn" id="kMine">나의 가게로</button>
       <aside id="wPanel" class="a" aria-label="맡겨진 꿈">
         <button id="pClose" type="button">닫기</button>
         <div id="pScroll">
@@ -606,10 +607,10 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
           <div id="pSigns"></div>
           <p class="plab">여정표</p>
           <img id="pRec" alt="여정표 크게 보기">
-          <div id="pAct"><button id="pStar" type="button">별 달기 <b>0</b></button><span id="pSeen">다녀간 여행자 0</span></div>
-          <p class="plab">답장</p>
+          <div id="pAct"><button id="pStar" type="button">전구 켜기 <b>0</b></button><span id="pSeen">다녀간 발자국 0</span></div>
+          <p class="plab">문틈에 끼워진 쪽지</p>
           <div id="pReplies"></div>
-          <div id="pWrite"><input id="pInput" maxlength="60" placeholder="이 꿈에 한 줄 답장을 남깁니다" autocomplete="off"><button id="pSend" type="button">보내기</button></div>
+          <div id="pWrite"><input id="pInput" maxlength="60" placeholder="문틈에 쪽지를 끼워 둡니다" autocomplete="off"><button id="pSend" type="button">끼워 두기</button></div>
           <p id="pNotice"></p>
         </div>
       </aside>

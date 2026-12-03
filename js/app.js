@@ -466,7 +466,7 @@ function fillCard(e){
     const pr = prog == null ? P.length : prog, last = Math.floor(pr), f = pr - last;
     c.strokeStyle = '#987D8D'; c.lineWidth = labels ? 4 : 2.2; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
     P.forEach(([x,y],i) => { if (i > last + 1) return; if (!i) return c.moveTo(x,y); if (i === last + 1){ const [px,py] = P[i-1]; c.lineTo(px + (x-px)*f, py + (y-py)*f); } else c.lineTo(x,y); }); c.stroke();
-    if (prog != null && last + 1 < P.length){ const [px,py] = P[last], [x,y] = P[last+1]; c.fillStyle = 'rgba(152,125,141,.35)'; c.beginPath(); c.arc(px + (x-px)*f, py + (y-py)*f, 13, 0, 7); c.fill(); }
+    if (prog != null && last + 1 < P.length && P[last]){ const [px,py] = P[last], [x,y] = P[last+1]; c.fillStyle = 'rgba(152,125,141,.35)'; c.beginPath(); c.arc(px + (x-px)*f, py + (y-py)*f, 13, 0, 7); c.fill(); }
     P.forEach(([x,y,n], i) => { if (i > last) return; const pop = prog != null && i === last ? Math.min(1, f*4) : 1; c.globalAlpha = pop; c.fillStyle = labels ? '#987D8D' : P[i][3]; c.beginPath(); c.arc(x, y, (labels ? 9 : 5)*(.6 + .4*pop), 0, 7); c.fill(); c.globalAlpha = 1;
       if (labels){ c.font = '700 16px "Noto Serif KR",serif'; c.textAlign = 'center'; c.fillText(n, x, y + 30); } });
   }
@@ -619,94 +619,160 @@ function fillCard(e){
     W.seen = sn; W.replies = rp; layout();
   }
 
-  // ── 꿈 세계: 넓은 하늘에 꿈마다 하나의 별자리 (지나온 감정이 별, 지나온 순서가 선) ──
-  const WW = 4400, WH = 3000, cv = $('#wCv'), cx = cv.getContext('2d');
+  const cv = $('#wCv'), cx = cv.getContext('2d');
   let DPR = 1, KK = 1, VW = 1330, VH = 900;
   const sizeCv = () => { DPR = Math.min(2, devicePixelRatio || 1); KK = Math.min(innerWidth/1440, innerHeight/900); VW = innerWidth/KK; VH = innerHeight/KK; cv.width = Math.round(innerWidth*DPR); cv.height = Math.round(innerHeight*DPR); };
   sizeCv(); addEventListener('resize', sizeCv);
-  const cam = { x: 0, y: 0, z: .72, tx: 0, ty: 0, tz: .72, vx: 0, vy: 0 };
-  let placed = {}, imgs = {}, hover = null, openKey = null, run = false, sparks = [], myKeys = new Set(), lastNew = null;
+  // ── 꿈의 골목: 맡겨진 꿈 하나가 가게 하나. 문 위엔 그 사람이 만든 간판, 진열창엔 한 줄과 여정표 ──
+  //   골목은 흑백, 색은 간판에만. 별 달기 = 가게 앞 전구, 다녀감 = 문 앞 발자국, 답장 = 문틈 쪽지, 함께 걷는 사람 = 안개 속 그림자
+  const SHOP = 460, GROUND = 700;
+  const cam = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1, vx: 0, vy: 0 };
+  let placed = {}, imgs = {}, hover = null, openKey = null, run = false, sparks = [], myKeys = new Set(), stepAcc = 0, lastCamX = 0;
   const rnd = seed => { let h = 2166136261; for (const ch of String(seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000)/100000; }; };
-  const R0 = rnd('mongpyo-sky'), dust = Array.from({ length: 420 }, () => ({ x: (R0() - .5)*WW*1.2, y: (R0() - .5)*WH*1.2, r: .8 + R0()*2, p: R0()*6, c: ['#C9B2C2','#B8C3E6','#E8C3D2','#C7DDE6','#E9D3B8'][(R0()*5)|0] }));
-  const glows = Array.from({ length: 9 }, () => ({ x: (R0() - .5)*WW, y: (R0() - .5)*WH, r: 420 + R0()*520, c: ['232,186,214','190,198,238','244,214,196','206,228,236'][(R0()*4)|0] }));
-  function layout(){
-    const taken = Object.values(placed);
-    for (const d of W.dreams){
-      if (placed[d.key]) continue; const r = rnd(d.key); let best = null, bd = -1;
-      for (let t = 0; t < 40; t++){ const p = { x: (r() - .5)*(WW - 500), y: (r() - .5)*(WH - 500) };
-        const md = taken.reduce((m, q) => Math.min(m, Math.hypot(p.x - q.x, p.y - q.y)), 1e9); if (md > 560){ best = p; break; } if (md > bd){ bd = md; best = p; } }
-      placed[d.key] = best; taken.push(best);
-    }
-  }
-  const nodesOf = d => (d.pts || []).map(([v, a, col]) => ({ x: (v)*230, y: -(a - .5)*230, col }));
+  const look = {};   // 가게마다 정해진 생김새 (벽 색 · 층수 · 차양)
+  const lookOf = key => look[key] || (look[key] = (() => { const r = rnd(key); return { wall: 206 + Math.round(r()*26), floors: 2 + Math.floor(r()*3), awn: Math.floor(r()*3), door: r() < .5, sway: r()*6.28, win: 3 + Math.floor(r()*2) }; })());
+  function layout(){ W.dreams.sort((a, b) => a.at - b.at); placed = {}; W.dreams.forEach((d, i) => placed[d.key] = { x: i*SHOP + SHOP/2, y: 0 }); }
+  const endX = () => Math.max(1, W.dreams.length)*SHOP;
   const img = u => { u = safeUrl(u); if (!u) return null; if (!imgs[u]){ const im = new Image(); im.src = u; imgs[u] = im; } return imgs[u].complete && imgs[u].naturalWidth ? imgs[u] : null; };
-  const signOf = d => d.sign || (d.visits && d.visits.find(v => v !== 'mine') ? `assets/sg/${d.visits.find(v => v !== 'mine')}.png` : '');
-  const toScreen = (x, y) => [(x - cam.x)*cam.z + 665, (y - cam.y)*cam.z + 450];
-  const toWorld = (sx, sy) => [(sx - 665)/cam.z + cam.x, (sy - 450)/cam.z + cam.y];
-  function sparkle(key){ const p = placed[key]; if (p) sparks.push({ x: p.x, y: p.y, t: performance.now() }); }
+  const toScreen = (x, y) => [x - cam.x + 665, y];
+  function sparkle(key){ const p = placed[key]; if (p) sparks.push({ x: p.x, t: performance.now() }); }
+  const R0 = rnd('mongpyo-alley');
+  const far = Array.from({ length: 60 }, (_, i) => ({ x: i*170 + R0()*60, w: 120 + R0()*120, h: 160 + R0()*260 }));
+  const g = v => `rgb(${v},${v},${v + 3})`;
+
+  function wrapText(x, text, maxW){ const out = []; let line = ''; for (const ch of text){ if (x.measureText(line + ch).width > maxW && line){ out.push(line); line = ch; if (out.length === 2) break; } else line += ch; }
+    if (out.length < 2 && line) out.push(line); else if (line && out.length === 2) out[1] = out[1].slice(0, -1) + '…'; return out; }
+
+  function drawShop(x, d, sx, t, empty){
+    const L = empty ? { wall: 222, floors: 2, awn: 1, door: true, sway: 0, win: 3 } : lookOf(d.key), left = sx - SHOP/2 + 14, w = SHOP - 28;
+    const hv = !empty && (hover === d.key || openKey === d.key), mine = !empty && (myKeys.has(d.key) || d.uid === W.uid);
+    // 건물 (위층)
+    const topY = GROUND - 240 - L.floors*120;
+    x.fillStyle = g(L.wall - 8); x.fillRect(left, topY, w, GROUND - topY);
+    for (let f = 0; f < L.floors; f++) for (let k = 0; k < L.win; k++){ const ww = (w - 60)/L.win - 18, wx = left + 30 + k*((w - 60)/L.win) + 9, wy = topY + 34 + f*120;
+      x.fillStyle = g(L.wall + 18); x.fillRect(wx, wy, ww, 66); x.fillStyle = g(L.wall - 22); x.fillRect(wx, wy + 66, ww, 4); }
+    x.fillStyle = g(L.wall - 30); x.fillRect(left - 4, topY - 10, w + 8, 12);
+    // 1층 가게
+    x.fillStyle = g(L.wall); x.fillRect(left, GROUND - 240, w, 240);
+    // 차양
+    const ay = GROUND - 236, sw = w/12;
+    for (let k = 0; k < 12; k++){ x.fillStyle = (k + L.awn) % 2 ? g(236) : g(L.wall - 34); x.beginPath(); x.moveTo(left + k*sw, ay); x.lineTo(left + (k + 1)*sw, ay); x.lineTo(left + (k + 1)*sw + 6, ay + 34); x.lineTo(left + k*sw + 6, ay + 34); x.closePath(); x.fill(); }
+    for (let k = 0; k < 12; k++){ x.fillStyle = (k + L.awn) % 2 ? g(236) : g(L.wall - 34); x.beginPath(); x.arc(left + k*sw + sw/2 + 6, ay + 34, sw/2, 0, Math.PI); x.fill(); }
+    // 진열창
+    const wx = L.door ? left + 26 : left + w - 236, wy = GROUND - 176, wW = 210, wH = 150;
+    x.fillStyle = g(150); x.fillRect(wx - 6, wy - 6, wW + 12, wH + 12);
+    const lit = hv ? 1 : mine ? .55 : .25;
+    const wg = x.createLinearGradient(0, wy, 0, wy + wH); wg.addColorStop(0, `rgba(250,248,246,${.75 + .25*lit})`); wg.addColorStop(1, `rgba(232,228,230,${.75 + .25*lit})`); x.fillStyle = wg; x.fillRect(wx, wy, wW, wH);
+    if (hv){ const rg = x.createRadialGradient(wx + wW/2, wy + wH/2, 10, wx + wW/2, wy + wH/2, 190); rg.addColorStop(0, 'rgba(255,250,240,.55)'); rg.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = rg; x.fillRect(wx - 90, wy - 90, wW + 180, wH + 180); }
+    if (!empty){
+      const rec = img(d.rec); if (rec){ x.save(); x.translate(wx + 44, wy + 76); x.rotate(-.05); x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(-29, -49, 62, 104); x.drawImage(rec, -31, -52, 60, 104); x.fillStyle = 'rgba(235,230,232,.9)'; x.fillRect(-12, -58, 24, 10); x.restore(); }
+      x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#7d7378'; x.font = '700 13px "Noto Serif KR",serif';
+      const tx0 = wx + (rec ? 88 : 18), tw = wW - (rec ? 100 : 36);
+      const lines = d.note ? wrapText(x, `“${d.note}”`, tw) : ['말없이', '맡긴 꿈'];
+      lines.slice(0, 3).forEach((l, i) => x.fillText(l, tx0, wy + 34 + i*22));
+      x.font = '700 10px "Noto Serif KR",serif'; x.fillStyle = '#a49aa0'; x.fillText(d.date || '', tx0, wy + wH - 26);
+    } else { x.fillStyle = g(205); for (let k = 0; k < 9; k++) x.fillRect(wx, wy + k*17, wW, 9); }
+    x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(wx + 20, wy); x.lineTo(wx + 60, wy); x.lineTo(wx + 10, wy + wH); x.lineTo(wx - 30 < wx ? wx : wx, wy + wH); x.closePath(); x.fill();
+    // 문
+    const dx = L.door ? left + w - 120 : left + 28, dy = GROUND - 196;
+    x.fillStyle = g(150); x.fillRect(dx - 5, dy - 5, 100, 201); x.fillStyle = empty ? g(190) : g(176); x.fillRect(dx, dy, 90, 196);
+    x.fillStyle = hv ? 'rgba(255,248,236,.95)' : g(214); x.fillRect(dx + 14, dy + 16, 62, 70);
+    x.fillStyle = g(120); x.beginPath(); x.arc(dx + 76, dy + 110, 4, 0, 7); x.fill();
+    if (empty){ x.font = '700 12px "Noto Serif KR",serif'; x.textAlign = 'center'; x.fillStyle = '#9b9198'; x.fillText('빈 가게', sx, GROUND - 268); return; }
+    // 문틈 쪽지 (답장)
+    const nr = Math.min(6, (W.replies[d.key] || []).length);
+    for (let k = 0; k < nr; k++){ x.save(); x.translate(dx + 4 + (k % 2)*80, dy + 96 + k*12); x.rotate((k % 2 ? 1 : -1)*(.25 + k*.05)); x.fillStyle = '#FBF9F6'; x.fillRect(-10, -6, 22, 14); x.strokeStyle = 'rgba(0,0,0,.08)'; x.strokeRect(-10, -6, 22, 14); x.restore(); }
+    // 문 앞 발자국 (다녀감)
+    const nf = Math.min(10, W.seen[d.key] || 0), fr = rnd(d.key + 'f');
+    for (let k = 0; k < nf; k++){ const fx = dx + 20 + (fr() - .5)*140, fy = GROUND + 24 + fr()*60; x.fillStyle = 'rgba(120,112,118,.18)';
+      x.beginPath(); x.ellipse(fx, fy, 5, 9, -.3, 0, 7); x.fill(); x.beginPath(); x.ellipse(fx + 12, fy - 8, 5, 9, -.3, 0, 7); x.fill(); }
+    // 전구 (별 달기)
+    const ns = (W.stars[d.key] || []).length, nb = 11;
+    x.strokeStyle = g(120); x.lineWidth = 1.2; x.beginPath();
+    for (let k = 0; k <= 40; k++){ const px = left + 8 + (w - 16)*k/40, py = ay - 22 + Math.sin(Math.PI*k/40)*22; k ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+    for (let k = 0; k < nb; k++){ const px = left + 8 + (w - 16)*(k + .5)/nb, py = ay - 22 + Math.sin(Math.PI*(k + .5)/nb)*22 + 7, on = k < ns;
+      if (on){ const rg = x.createRadialGradient(px, py, 0, px, py, 18); rg.addColorStop(0, 'rgba(255,246,226,.95)'); rg.addColorStop(1, 'rgba(255,246,226,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, py, 18, 0, 7); x.fill(); }
+      x.fillStyle = on ? '#FFF8EA' : g(196); x.beginPath(); x.arc(px, py, 4.2, 0, 7); x.fill(); }
+    // 간판: 직접 만든 간판이 있으면 문 위에, 없으면 이름 판
+    const si = img(d.sign), swy = ay - 64;
+    if (si){ const h = hv ? 168 : 150, ww = si.width*h/si.height, a = Math.sin(t*.8 + L.sway)*.02;
+      x.save(); x.translate(sx, swy - h); x.rotate(a); x.strokeStyle = g(110); x.lineWidth = 1.2; x.beginPath(); x.moveTo(-ww*.3, 0); x.lineTo(-ww*.3, -38); x.moveTo(ww*.3, 0); x.lineTo(ww*.3, -38); x.stroke();
+      x.drawImage(si, -ww/2, 0, ww, h); x.restore(); }
+    const plateY = si ? swy + 6 : swy - 36;
+    x.font = `900 ${si ? 12 : 15}px "Noto Serif KR",serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const label = mine ? `${d.name} (나의 꿈)` : d.name, pw = x.measureText(label).width + 30;
+    x.fillStyle = si ? 'rgba(255,255,255,.75)' : g(70); x.fillRect(sx - pw/2, plateY - 15, pw, 30);
+    x.fillStyle = si ? '#7d6572' : '#F4F1F3'; x.fillText(label, sx, plateY);
+  }
 
   function frame(now){
     if (!run) return; requestAnimationFrame(frame);
-    cam.x += (cam.tx - cam.x)*.12; cam.y += (cam.ty - cam.y)*.12; cam.z += (cam.tz - cam.z)*.12;
-    if (!drag){ cam.tx += cam.vx; cam.ty += cam.vy; cam.vx *= .92; cam.vy *= .92; }
-    cam.tx = Math.max(-WW/2, Math.min(WW/2, cam.tx)); cam.ty = Math.max(-WH/2, Math.min(WH/2, cam.ty));
+    if (!drag){ cam.tx += cam.vx; cam.vx *= .9; }
+    cam.tx = Math.max(-SHOP*.6, Math.min(endX() + SHOP*1.6, cam.tx));
+    cam.x += (cam.tx - cam.x)*.1;
+    stepAcc += Math.abs(cam.x - lastCamX); lastCamX = cam.x; if (stepAcc > 150){ stepAcc = 0; Snd.step(); }
     const t = now/1000, x = cx; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
     x.setTransform(KK*DPR, 0, 0, KK*DPR, (innerWidth/2 - 665*KK)*DPR, (innerHeight/2 - 450*KK)*DPR);
     const L0 = 665 - VW/2, R0v = 665 + VW/2, T0 = 450 - VH/2, B0 = 450 + VH/2;
-    // 아주 옅은 빛 번짐 (느린 시차)
-    for (const g of glows){ const [sx, sy] = [(g.x - cam.x*.55)*cam.z*.8 + 665, (g.y - cam.y*.55)*cam.z*.8 + 450], rr = g.r*cam.z*.8;
-      if (sx < L0 - rr || sx > R0v + rr || sy < T0 - rr || sy > B0 + rr) continue;
-      const gr = x.createRadialGradient(sx, sy, 0, sx, sy, rr); gr.addColorStop(0, `rgba(${g.c},.28)`); gr.addColorStop(1, `rgba(${g.c},0)`); x.fillStyle = gr; x.fillRect(sx - rr, sy - rr, rr*2, rr*2); }
-    // 반짝이는 먼지별
-    for (const s of dust){ const sx = (s.x - cam.x*.8)*cam.z + 665, sy = (s.y - cam.y*.8)*cam.z + 450; if (sx < L0 - 5 || sx > R0v + 5 || sy < T0 - 5 || sy > B0 + 5) continue;
-      x.globalAlpha = .45 + .4*Math.sin(t*1.3 + s.p); x.fillStyle = s.c; x.beginPath(); x.arc(sx, sy, s.r, 0, 7); x.fill(); }
-    x.globalAlpha = 1;
-    // 별자리
-    for (const d of W.dreams){
-      const p = placed[d.key]; if (!p) continue; const [sx, sy] = toScreen(p.x, p.y); if (sx < L0 - 300 || sx > R0v + 300 || sy < T0 - 300 || sy > B0 + 300) continue;
-      const mine = myKeys.has(d.key) || d.uid === W.uid, hv = hover === d.key || openKey === d.key, z = cam.z;
-      const ns = nodesOf(d).map(n => [sx + n.x*z, sy + n.y*z, n.col]);
-      x.lineWidth = hv ? 1.6 : 1.1; x.strokeStyle = `rgba(152,125,141,${hv ? .75 : mine ? .55 : .35})`; x.setLineDash(mine ? [] : [3, 4]);
-      x.beginPath(); ns.forEach(([nx, ny], i) => i ? x.lineTo(nx, ny) : x.moveTo(nx, ny)); x.stroke(); x.setLineDash([]);
-      ns.forEach(([nx, ny, col], i) => { const rr = (i === 0 ? 7 : 5)*(hv ? 1.25 : 1)*(.9 + .1*Math.sin(t*2 + i + p.x)), g = x.createRadialGradient(nx, ny, 0, nx, ny, rr*3.2);
-        g.addColorStop(0, col); g.addColorStop(.35, col + 'aa'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.beginPath(); x.arc(nx, ny, rr*3.2, 0, 7); x.fill();
-        x.fillStyle = '#fff'; x.globalAlpha = .85; x.beginPath(); x.arc(nx, ny, rr*.35, 0, 7); x.fill(); x.globalAlpha = 1; });
-      // 별자리 위에 걸린 간판
-      const cxm = ns.length ? ns.reduce((a, n) => a + n[0], 0)/ns.length : sx, cym = ns.length ? Math.min(...ns.map(n => n[1])) : sy;
-      const si = img(d.sign); if (si){ const h = (hv ? 110 : 90)*Math.min(1.2, z + .15), w = si.width*h/si.height; x.globalAlpha = hv || mine ? 1 : .88; x.drawImage(si, cxm - w/2, cym - h - 26*z, w, h); x.globalAlpha = 1; }
-      // 이름
-      const by = ns.length ? Math.max(...ns.map(n => n[1])) + 24 : sy + 24;
-      x.textAlign = 'center'; x.textBaseline = 'top'; x.font = `900 ${hv ? 13 : 12}px "Noto Serif KR",serif`; x.fillStyle = mine ? '#987D8D' : 'rgba(152,125,141,.82)';
-      x.fillText(mine ? `${d.name} (나의 꿈)` : d.name, cxm, by);
-      const ns2 = (W.stars[d.key] || []).length; x.font = '700 11px "Noto Serif KR",serif'; x.fillStyle = '#B3A5AD'; x.fillText(`${d.date}${ns2 ? '  ☆' + ns2 : ''}`, cxm, by + 18);
-      if (mine){ x.strokeStyle = `rgba(152,125,141,${.25 + .2*Math.sin(t*2)})`; x.lineWidth = 1; x.beginPath(); x.arc(cxm, (cym + by)/2, 200*z + 6*Math.sin(t*2), 0, 7); x.stroke(); }
+    // 하늘 · 먼 건물 (느린 시차)
+    const sky = x.createLinearGradient(0, T0, 0, GROUND); sky.addColorStop(0, '#F3F1F3'); sky.addColorStop(1, '#E6E3E6'); x.fillStyle = sky; x.fillRect(L0, T0, VW, GROUND - T0);
+    const fx0 = cam.x*.35;
+    for (const b of far){ for (let rep = -1; rep <= 1; rep++){ const bx = b.x + rep*60*170 - fx0 % (60*170) + L0 - 200; if (bx > R0v || bx + b.w < L0) continue; x.fillStyle = 'rgba(205,200,206,.7)'; x.fillRect(bx, GROUND - 240 - b.h, b.w, b.h + 240); } }
+    const hz = x.createLinearGradient(0, T0, 0, GROUND); hz.addColorStop(0, 'rgba(250,249,250,.55)'); hz.addColorStop(1, 'rgba(250,249,250,.1)'); x.fillStyle = hz; x.fillRect(L0, T0, VW, GROUND - T0);
+    // 가게들
+    const first = Math.max(-1, Math.floor((cam.x - VW/2 - 665)/SHOP) - 1), last = Math.ceil((cam.x + VW/2)/SHOP) + 1;
+    for (let i = first; i <= last; i++){
+      const sx = i*SHOP + SHOP/2 - cam.x + 665, d = W.dreams[i];
+      if (i < 0) continue;
+      drawShop(x, d, sx, t, !d);
     }
-    // 지금 꿈 세계를 거니는 다른 여행자
-    for (const pr of W.peers){ const [sx, sy] = toScreen(pr.state.x, pr.state.y); const g = x.createRadialGradient(sx, sy, 0, sx, sy, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(232,186,214,.8)'); g.addColorStop(1, 'rgba(232,186,214,0)');
-      x.fillStyle = g; x.beginPath(); x.arc(sx, sy, 16, 0, 7); x.fill(); x.font = '700 11px "Noto Serif KR",serif'; x.fillStyle = 'rgba(152,125,141,.8)'; x.fillText(String(pr.state.name || '여행자').slice(0, 12), sx, sy + 14); }
-    // 별을 달면 반짝
-    sparks = sparks.filter(s => now - s.t < 1400);
-    for (const s of sparks){ const k = (now - s.t)/1400, [sx, sy] = toScreen(s.x, s.y); x.strokeStyle = `rgba(232,186,214,${1 - k})`; x.lineWidth = 2; x.beginPath(); x.arc(sx, sy, 40 + 160*k, 0, 7); x.stroke();
-      for (let i = 0; i < 8; i++){ const a = i/8*6.283 + k, rr = 30 + 140*k; x.fillStyle = `rgba(255,230,240,${1 - k})`; x.beginPath(); x.arc(sx + Math.cos(a)*rr, sy + Math.sin(a)*rr, 3*(1 - k) + 1, 0, 7); x.fill(); } }
+    // 길
+    const pg = x.createLinearGradient(0, GROUND, 0, B0); pg.addColorStop(0, '#D9D6D9'); pg.addColorStop(1, '#EEECEE'); x.fillStyle = pg; x.fillRect(L0, GROUND, VW, B0 - GROUND);
+    x.fillStyle = '#C3BFC4'; x.fillRect(L0, GROUND, VW, 6);
+    x.strokeStyle = 'rgba(160,154,160,.35)'; x.lineWidth = 1;
+    for (let k = -14; k <= 14; k++){ const bx = 665 + k*120 - (cam.x % 120); x.beginPath(); x.moveTo(bx, GROUND + 6); x.lineTo(665 + (bx - 665)*2.6, B0 + 40); x.stroke(); }
+    [GROUND + 40, GROUND + 100, GROUND + 180].forEach(y => { x.beginPath(); x.moveTo(L0, y); x.lineTo(R0v, y); x.stroke(); });
+    // 다시 그려야 하는 것: 발자국은 길 위라 가게에서 그렸던 걸 덮지 않게 길 다음에 한 번 더
+    for (let i = Math.max(0, first); i <= last; i++){ const d = W.dreams[i]; if (!d) continue; const sx = i*SHOP + SHOP/2 - cam.x + 665, L = lookOf(d.key), dx = L.door ? sx - SHOP/2 + 14 + (SHOP - 28) - 120 : sx - SHOP/2 + 42;
+      const nf = Math.min(10, W.seen[d.key] || 0), fr = rnd(d.key + 'f');
+      for (let k = 0; k < nf; k++){ const fx = dx + 30 + (fr() - .5)*150, fy = GROUND + 30 + fr()*70; x.fillStyle = 'rgba(120,112,118,.22)';
+        x.beginPath(); x.ellipse(fx, fy, 5, 9, -.3, 0, 7); x.fill(); x.beginPath(); x.ellipse(fx + 12, fy - 9, 5, 9, -.3, 0, 7); x.fill(); } }
+    // 가로등 (앞쪽, 조금 빠른 시차)
+    for (let i = Math.max(0, first); i <= last + 1; i += 1){ if (i % 2) continue; const lx = i*SHOP - cam.x + 665; if (lx < L0 - 50 || lx > R0v + 50) continue;
+      x.fillStyle = g(120); x.fillRect(lx - 3, GROUND - 300, 6, 330); x.fillRect(lx - 3, GROUND - 300, 40, 5);
+      const rg = x.createRadialGradient(lx + 36, GROUND - 290, 0, lx + 36, GROUND - 290, 60); rg.addColorStop(0, 'rgba(255,250,240,.85)'); rg.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = rg; x.beginPath(); x.arc(lx + 36, GROUND - 290, 60, 0, 7); x.fill(); }
+    // 함께 걷는 여행자 (안개 속 그림자)
+    for (const pr of W.peers){ const px = pr.state.x - cam.x + 665; if (px < L0 - 40 || px > R0v + 40) continue; const bob = Math.sin(t*3 + px)*2;
+      x.fillStyle = 'rgba(120,110,118,.22)'; x.beginPath(); x.ellipse(px, GROUND + 70, 26, 6, 0, 0, 7); x.fill();
+      x.fillStyle = 'rgba(150,140,148,.35)'; x.beginPath(); x.arc(px, GROUND - 62 + bob, 13, 0, 7); x.fill(); x.beginPath(); x.ellipse(px, GROUND + 4 + bob, 20, 56, 0, 0, 7); x.fill();
+      x.font = '700 11px "Noto Serif KR",serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(125,101,114,.85)'; x.fillText(String(pr.state.name || '여행자').slice(0, 12), px, GROUND - 92 + bob); }
+    // 안개
+    const fg = x.createLinearGradient(0, GROUND - 120, 0, B0); fg.addColorStop(0, 'rgba(255,255,255,0)'); fg.addColorStop(.5, 'rgba(255,255,255,.18)'); fg.addColorStop(1, 'rgba(255,255,255,.55)'); x.fillStyle = fg; x.fillRect(L0, GROUND - 120, VW, B0 - GROUND + 120);
+    const side = x.createLinearGradient(L0, 0, R0v, 0); side.addColorStop(0, 'rgba(255,255,255,.75)'); side.addColorStop(.18, 'rgba(255,255,255,0)'); side.addColorStop(.82, 'rgba(255,255,255,0)'); side.addColorStop(1, 'rgba(255,255,255,.75)'); x.fillStyle = side; x.fillRect(L0, T0, VW, VH);
+    // 전구를 켜면 반짝
+    sparks = sparks.filter(s => now - s.t < 1300);
+    for (const s of sparks){ const k = (now - s.t)/1300, sx = s.x - cam.x + 665, rg = x.createRadialGradient(sx, GROUND - 270, 0, sx, GROUND - 270, 60 + 260*k);
+      rg.addColorStop(0, `rgba(255,248,232,${.7*(1 - k)})`); rg.addColorStop(1, 'rgba(255,248,232,0)'); x.fillStyle = rg; x.fillRect(sx - 340, GROUND - 610, 680, 680); }
   }
-  function hitTest(sx, sy){ let best = null, bd = 1e9;
-    for (const d of W.dreams){ const p = placed[d.key]; if (!p) continue; const [px, py] = toScreen(p.x, p.y); const dd = Math.hypot(sx - px, sy - (py - 30*cam.z)); if (dd < 200*cam.z && dd < bd){ bd = dd; best = d.key; } }
-    return best; }
+  function hitTest(sx, sy){ if (sy < GROUND - 560 || sy > GROUND + 40) return null; const i = Math.floor((sx - 665 + cam.x)/SHOP), d = W.dreams[i]; return d ? d.key : null; }
   const stageXY = e => [(e.clientX - innerWidth/2)/KK + 665, (e.clientY - innerHeight/2)/KK + 450];
   let drag = null, lastPres = 0;
-  cv.addEventListener('pointerdown', e => { const [sx, sy] = stageXY(e); drag = { sx, sy, cx: cam.tx, cy: cam.ty, moved: false, lx: sx, ly: sy, t: performance.now() }; cv.setPointerCapture(e.pointerId); cam.vx = cam.vy = 0; });
+  cv.addEventListener('pointerdown', e => { const [sx, sy] = stageXY(e); drag = { sx, cx: cam.tx, moved: false, lx: sx }; cv.setPointerCapture(e.pointerId); cam.vx = 0; });
   cv.addEventListener('pointermove', e => { const [sx, sy] = stageXY(e);
-    if (drag){ const dx = sx - drag.sx, dy = sy - drag.sy; if (Math.hypot(dx, dy) > 5){ drag.moved = true; cv.classList.add('drag'); hideGuide('#hint12b'); }
-      if (drag.moved){ cam.tx = drag.cx - dx/cam.z; cam.ty = drag.cy - dy/cam.z; cam.vx = -(sx - drag.lx)/cam.z*.6; cam.vy = -(sy - drag.ly)/cam.z*.6; drag.lx = sx; drag.ly = sy; } }
+    if (drag){ const dx = sx - drag.sx; if (Math.abs(dx) > 5){ drag.moved = true; cv.classList.add('drag'); hideGuide('#hint12b'); }
+      if (drag.moved){ cam.tx = drag.cx - dx; cam.vx = -(sx - drag.lx)*.7; drag.lx = sx; } }
     else { const h = hitTest(sx, sy); if (h !== hover){ hover = h; cv.classList.toggle('hov', !!h); tip(h); } }
-    const now = performance.now(); if (W.room && now - lastPres > 150){ lastPres = now; const [wx, wy] = toWorld(sx, sy); try { W.room.presence({ x: Math.round(wx), y: Math.round(wy), name: String(S.name || '여행자').slice(0, 12) }).catch(() => {}); } catch(e) {} } });
+    presence(); });
+  function presence(){ const now = performance.now(); if (W.room && now - lastPres > 150){ lastPres = now; try { W.room.presence({ x: Math.round(cam.x), y: 0, name: String(S.name || '여행자').slice(0, 12) }).catch(() => {}); } catch(e) {} } }
   cv.addEventListener('pointerup', e => { const [sx, sy] = stageXY(e); const was = drag; drag = null; cv.classList.remove('drag'); if (was && !was.moved){ const h = hitTest(sx, sy); if (h) openPanel(h); else closePanel(); } });
-  cv.addEventListener('wheel', e => { e.preventDefault(); cam.tz = Math.max(.5, Math.min(1.6, cam.tz*(e.deltaY > 0 ? .9 : 1.1))); hideGuide('#hint12b'); }, { passive: false });
-  function tip(key){ const el = $('#wTip'); const d = W.dreams.find(q => q.key === key); if (!d || key === openKey){ el.classList.remove('on'); return; }
-    const p = placed[key], [sx, sy] = toScreen(p.x, p.y); el.style.left = sx + 'px'; el.style.top = (sy - 130*cam.z) + 'px';
+  cv.addEventListener('wheel', e => { e.preventDefault(); cam.tx += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY)*.9; hideGuide('#hint12b'); presence(); }, { passive: false });
+  addEventListener('keydown', e => { if (!run || !$('#s12').classList.contains('on') || document.activeElement === $('#pInput')) return;
+    if (e.key === 'ArrowRight') { cam.tx += 160; hideGuide('#hint12b'); presence(); } if (e.key === 'ArrowLeft') { cam.tx -= 160; hideGuide('#hint12b'); presence(); } });
+  function tip(key){ $('#wTip').classList.remove('on'); return; const el = $('#wTip'); const d = W.dreams.find(q => q.key === key); if (!d || key === openKey){ el.classList.remove('on'); return; }
+    const p = placed[key]; el.style.left = (p.x - cam.x + 665) + 'px'; el.style.top = (GROUND + 120) + 'px';
     el.querySelector('b').textContent = d.name; el.querySelector('span').textContent = d.note ? `“${d.note}”` : '말없이 맡긴 꿈'; el.querySelector('em').textContent = (d.visits || []).map(emoName).filter(Boolean).join(', ');
     el.classList.add('on'); }
-  function flyTo(key){ const p = placed[key]; if (!p) return; cam.tx = p.x + (openKey ? 190/cam.tz : 0); cam.ty = p.y - 20; }
+  function flyTo(key){ const p = placed[key]; if (!p) return; cam.tx = p.x + (openKey ? 230 : 0); }
 
   // ── 꿈 펼쳐 보기 (오른쪽 패널) ──
   function openPanel(key){
@@ -723,13 +789,13 @@ function fillCard(e){
   function paintPanel(){
     if (!openKey) return; const d = W.dreams.find(q => q.key === openKey); if (!d) return; const mine = d.uid === W.uid;
     const st = W.stars[openKey] || [], on = st.includes(W.uid);
-    $('#pStar').innerHTML = `${on ? '별을 달았습니다' : '별 달기'} <b>${st.length}</b>`; $('#pStar').classList.toggle('on', on); $('#pStar').disabled = mine; $('#pStar').title = mine ? '나의 꿈에는 다른 여행자들이 별을 달아 줍니다' : '';
-    $('#pSeen').textContent = `다녀간 여행자 ${W.seen[openKey] || 0}`;
+    $('#pStar').innerHTML = `${on ? '전구를 켜 두었습니다' : '전구 켜기'} <b>${st.length}</b>`; $('#pStar').classList.toggle('on', on); $('#pStar').disabled = mine; $('#pStar').title = mine ? '나의 가게 전구는 다른 여행자들이 켜 줍니다' : '';
+    $('#pSeen').textContent = `다녀간 발자국 ${W.seen[openKey] || 0}`;
     const rs = W.replies[openKey] || [], box = $('#pReplies'); box.innerHTML = '';
-    if (!rs.length){ const p = document.createElement('p'); p.className = 'none'; p.textContent = '아직 답장이 없습니다'; box.appendChild(p); }
+    if (!rs.length){ const p = document.createElement('p'); p.className = 'none'; p.textContent = '아직 끼워진 쪽지가 없습니다'; box.appendChild(p); }
     rs.slice(-30).forEach(r => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = r.name || '여행자'; p.appendChild(b); p.appendChild(document.createTextNode(r.text)); box.appendChild(p); });
-    $('#pNotice').textContent = !W.shared ? '지금은 이 기기 안의 꿈 세계입니다. 함께 쓰는 저장소가 열린 곳에서는 다른 여행자들의 꿈과 답장이 함께 보입니다.'
-      : !W.writable ? '이 페이지에서 보기 권한만 있어, 별 달기와 답장은 남길 수 없습니다.' : '';
+    $('#pNotice').textContent = !W.shared ? '지금은 이 기기 안의 골목입니다. 함께 쓰는 저장소가 열린 곳에서는 다른 여행자들의 가게와 쪽지가 함께 보입니다.'
+      : !W.writable ? '이 페이지에서 보기 권한만 있어, 전구를 켜거나 쪽지를 남길 수 없습니다.' : '';
     $('#pWrite').style.display = W.shared && !W.writable ? 'none' : '';
   }
   function closePanel(){ openKey = null; $('#wPanel').classList.remove('on'); }
@@ -770,18 +836,18 @@ function fillCard(e){
 
   function refresh(){
     const n = W.dreams.length, live = W.peers.length;
-    $('#kCnt').textContent = n ? `꿈 세계에 맡겨진 꿈 ${n}개` : '아직 맡겨진 꿈이 없습니다';
-    $('#kLive').textContent = W.shared ? (live ? `지금 꿈 세계를 거니는 여행자 ${live + 1}명` : '지금은 혼자 꿈 세계를 거닙니다') : '이 기기 안의 꿈 세계';
+    $('#kCnt').textContent = n ? `골목에 문을 연 꿈 가게 ${n}곳` : '아직 문을 연 가게가 없습니다';
+    $('#kLive').textContent = W.shared ? (live ? `지금 골목을 걷는 여행자 ${live + 1}명` : '지금은 혼자 골목을 걷습니다') : '이 기기 안의 골목';
     paintPanel();
   }
 
   // ── 맡기기 ──
   let pending = null, keptKey = null;
-  function setMode(m){ $('#kWrite').classList.toggle('off', m !== 'write'); $('#kWorld').classList.toggle('off', m !== 'world'); cv.classList.toggle('off', m !== 'world'); }
+  function setMode(m){ $('#kWrite').classList.toggle('off', m !== 'write'); $('#kWorld').classList.toggle('off', m !== 'world'); cv.classList.toggle('off', m !== 'world'); $('#kGlow').classList.toggle('off', m === 'world'); }
   async function startWorld(focusKey){
     await W.ready; if (W.shared) subscribe(); else localState(); refresh();
     if (!run){ run = true; requestAnimationFrame(frame); }
-    if (focusKey && placed[focusKey]){ const p = placed[focusKey]; cam.x = cam.tx = p.x; cam.y = cam.ty = p.y; }
+    if (focusKey && placed[focusKey]){ const p = placed[focusKey]; cam.x = cam.tx = lastCamX = p.x; } else if (!cam.x) { cam.x = cam.tx = lastCamX = Math.max(0, endX() - SHOP*1.5); }
   }
   async function openKeep(){
     $('#kView').hidden = true; closePanel();
@@ -823,13 +889,13 @@ function fillCard(e){
     if (!W.dreams.find(q => q.key === entry.key)) W.dreams.push(entry);
     layout(); await startWorld(entry.key);
     setMode('world'); $('#kWorld').style.opacity = 0; requestAnimationFrame(() => $('#kWorld').style.opacity = '');
-    const rec = $('#kRec'); rec.classList.add('fly'); Object.assign(rec.style, { left: '655px', top: '410px', width: '20px', height: '35px', opacity: 0 });
+    const rec = $('#kRec'); rec.classList.add('fly'); Object.assign(rec.style, { left: '555px', top: '540px', width: '60px', height: '104px', opacity: 0 });
     await wait(1300); rec.classList.add('gone'); sparkle(entry.key); Snd.stamp();
     if (W.room) try { W.room.emit('twinkle', { key: entry.key }).catch(() => {}); } catch(e) {}
     $('#hint12b').classList.remove('off'); btn.disabled = false;
     setTimeout(() => openPanel(entry.key), 900);
   });
-  $('#kMine').addEventListener('click', () => { const k = keptKey || [...W.dreams].reverse().find(d => d.uid === W.uid)?.key; if (k){ closePanel(); const p = placed[k]; if (p){ cam.tx = p.x; cam.ty = p.y; cam.tz = 1; } setTimeout(() => openPanel(k), 600); } });
+  $('#kMine').addEventListener('click', () => { const k = keptKey || [...W.dreams].reverse().find(d => d.uid === W.uid)?.key; if (k){ closePanel(); setTimeout(() => openPanel(k), 400); } });
   const back11 = async () => { run = false; closePanel(); await fadeTo('s11', 'white', 500, 120); };
   $('#kBack').addEventListener('click', back11); $('#kBack2').addEventListener('click', back11);
   $('#kAgain').addEventListener('click', () => location.reload());
