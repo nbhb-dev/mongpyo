@@ -212,7 +212,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #dots i::before{content:"";position:absolute;inset:-10px}
 #dots i::after{content:attr(data-n);position:absolute;left:50%;bottom:20px;transform:translateX(-50%);white-space:nowrap;color:#fff;font-size:12px;font-weight:700;text-shadow:0 0 6px rgba(0,0,0,.45);opacity:0;transition:opacity .2s;pointer-events:none}
 #dots i:hover::after{opacity:1}
-#hint7{left:665px;top:810px;color:#fff;text-shadow:0 0 6px rgba(0,0,0,.5)}
+#hint7{left:665px;top:742px;text-align:center;line-height:1.75;color:#7E6472;text-shadow:0 0 12px #fff,0 0 6px #fff,0 0 3px #fff,0 0 1px #fff;animation:none;transition:opacity .9s}
+#hint7 b{display:block;font-size:14px;font-weight:900;margin-bottom:2px}
 #near{position:absolute;inset:0;display:none}
 #near.on{display:block}
 #bigSign{left:321px;top:102px;width:628px;height:628px;cursor:pointer;touch-action:none;display:flex;align-items:center;justify-content:center}
@@ -277,10 +278,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #hint11b{left:369.5px;top:850px}
 #msg11{left:369.5px!important;top:850px!important}
 /* 안내 */
-#hint4{left:345.5px;top:728px}
 #nearSub{left:634.5px;top:416px;font-size:13px;font-weight:700;color:var(--mauve);opacity:.75;pointer-events:none}
-#howto{left:665px;top:772px;transform:translate(-50%,8px);padding:14px 26px 13px;background:rgba(255,252,253,.86);border:1px solid #E6DCE1;border-radius:30px;box-shadow:0 6px 18px rgba(152,125,141,.16);
-  text-align:center;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .7s ease,transform .7s ease;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#howto{left:665px;top:790px;transform:translate(-50%,8px);text-align:center;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .7s ease,transform .7s ease;text-shadow:0 0 12px #fff,0 0 5px #fff,0 0 2px #fff}
 #howto.on{opacity:1;transform:translate(-50%,0)}
 #howto b{display:block;font-size:16px;font-weight:900;color:var(--mauve)}
 #howto span{display:block;margin-top:5px;font-size:12px;font-weight:600;color:#8d8288}
@@ -288,8 +287,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #s12{background:#fff}
 #s12 h4{margin:0;font-size:20px;font-weight:700;color:var(--mauve)}
 #s12 .lab{font-size:12px;font-weight:900;color:var(--gray)}
-#kWrite,#kShelf{left:0;top:0;width:1330px;height:900px;pointer-events:none;transition:opacity .8s ease}
-#kWrite>*,#kShelf>*{pointer-events:auto}
+#kWrite{left:0;top:0;width:1330px;height:900px;pointer-events:none;transition:opacity .8s ease}
+#kWrite>*{pointer-events:auto}
 #s12 .off{opacity:0;pointer-events:none!important}
 #s12 .off>*{pointer-events:none!important}
 #kIntro{left:64px;top:128px;font-size:15px;font-weight:600;line-height:2;color:var(--gray)}
@@ -298,45 +297,62 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #kCount{left:560px;top:398px;font-size:11px;font-weight:700;color:#B3A5AD}
 #kInfo{left:64px;top:450px;font-size:12px;font-weight:700;line-height:1.9;color:#A99AA2}
 #hint12a{left:345.5px;top:735px}
-#hint12b{left:665px;top:735px}
 #kSave{left:63px;top:783px;width:183px}
 #kBack,#kBack2{left:278px;top:783px;width:183px}
 #kAgain{left:63px;top:783px;width:183px}
 #kCnt{left:64px;top:112px;font-size:13px;font-weight:700;color:var(--mauve);opacity:.85}
-#kRow{left:64px;top:160px;width:1202px;height:560px;display:flex;gap:34px;align-items:flex-start;padding:22px 14px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;--fl:0px;--fr:0px;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
-#kRow::-webkit-scrollbar{display:none}
-#kRow.fl{--fl:80px}#kRow.fr{--fr:80px}
-#kRow.drag{cursor:grabbing}
-.kc{flex:none;width:200px;opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s cubic-bezier(.3,1.3,.5,1)}
-.kc.on{opacity:1;transform:none}
-.kc .kp{position:relative;width:200px;height:352px;background:var(--paper);border:1px dashed #C9B6C0;box-shadow:0 6px 14px rgba(152,125,141,.12);transition:translate .35s ease,box-shadow .35s ease;cursor:pointer}
-.kc .kp img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;pointer-events:none}
-.kc:not(.empty) .kp:hover{translate:0 -8px;box-shadow:0 14px 24px rgba(152,125,141,.25)}
-.kc .kd{margin:14px 0 0;font-size:14px;font-weight:900;color:var(--mauve)}
-.kc .kdots{margin-top:7px;height:9px;display:flex;gap:5px}
-.kc .kdots i{width:9px;height:9px;border-radius:50%}
-.kc .kn{margin-top:9px;font-size:12px;font-weight:600;line-height:1.6;color:var(--gray);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
-.kc.empty .kp{background:transparent;border-color:#E3D8DE;box-shadow:none;cursor:default;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#C5B9BF}
-.kc.new .kp img{opacity:0;transition:opacity .4s}
-.kc.new.landed .kp img{opacity:1}
+#kLive{left:64px;top:136px;font-size:12px;font-weight:700;color:#A99AA2}
+#kWorld{left:0;top:0;width:1330px;height:900px;pointer-events:none;transition:opacity 1s ease}
+#kWorld>*{pointer-events:auto}
+#wCv{left:0;top:0;width:1330px;height:900px;cursor:grab;touch-action:none}
+#wCv.drag{cursor:grabbing}
+#wCv.hov{cursor:pointer}
+#kWorld h4,#kCnt,#kLive,#hint12b{pointer-events:none!important;text-shadow:0 0 10px #fff,0 0 4px #fff}
+#hint12b{left:665px;top:742px}
+#kMine{left:493px;top:783px;width:183px}
+#wTip{pointer-events:none!important;transform:translate(-50%,-100%);padding:0;text-align:center;white-space:nowrap;opacity:0;transition:opacity .25s;text-shadow:0 0 10px #fff,0 0 4px #fff,0 0 2px #fff}
+#wTip.on{opacity:1}
+#wTip b{display:block;font-size:13px;font-weight:900;color:var(--mauve)}
+#wTip span{display:block;margin-top:3px;font-size:12px;font-weight:700;color:var(--gray);max-width:340px;overflow:hidden;text-overflow:ellipsis}
+#wTip em{display:block;margin-top:3px;font-style:normal;font-size:11px;font-weight:700;color:#B3A5AD}
+#wPanel{left:880px;top:40px;width:410px;height:820px;background:rgba(255,252,253,.94);border:1px dashed #C9B6C0;box-shadow:0 12px 34px rgba(152,125,141,.18);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transform:translateX(30px);pointer-events:none!important;transition:opacity .45s ease,transform .45s ease}
+#wPanel.on{opacity:1;transform:none;pointer-events:auto!important}
+#pClose{left:356px;top:14px;width:38px;height:38px;border-radius:50%;box-shadow:none;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:600;font-size:15px;z-index:2}
+#pScroll{position:absolute;inset:0;overflow-y:auto;padding:30px 32px 26px;scrollbar-width:thin;scrollbar-color:#D9CBD2 transparent}
+#pSignBox{height:190px;display:flex;align-items:center;justify-content:center}
+#pSign{max-width:200px;max-height:190px;object-fit:contain}
+#pWho{margin-top:14px;text-align:center;font-size:18px;font-weight:900;color:var(--mauve)}
+#pDate{margin-top:4px;text-align:center;font-size:11px;font-weight:700;color:#A99AA2}
+#pNote{margin:18px 0 6px;text-align:center;font-size:16px;font-weight:700;line-height:1.7;color:var(--mauve);white-space:normal}
+.plab{margin:22px 0 10px;font-size:12px;font-weight:900;color:var(--gray)}
+#pSigns{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center}
+#pSigns img{height:64px;width:auto;object-fit:contain}
+#pRec{width:120px;border:1px solid #EFE6EA;background:#fff;cursor:zoom-in;transition:translate .3s}
+#pRec:hover{translate:0 -3px}
+#pAct{margin-top:20px;display:flex;align-items:center;gap:16px}
+#pStar{height:36px;padding:0 16px;border:1px solid #E0D3DA;border-radius:18px;background:var(--paper);color:var(--mauve);font-size:13px;font-weight:700;transition:background .25s,color .25s}
+#pStar:hover,#pStar.on{background:var(--mauve);color:#fff;border-color:var(--mauve)}
+#pStar b{font-weight:900;margin-left:2px}
+#pSeen{font-size:12px;font-weight:700;color:#A99AA2}
+#pReplies{display:flex;flex-direction:column;gap:9px}
+#pReplies p{font-size:13px;font-weight:600;line-height:1.6;color:var(--gray);white-space:normal}
+#pReplies p b{color:var(--mauve);font-weight:900;margin-right:6px}
+#pReplies .none{color:#B3A5AD}
+#pWrite{margin-top:14px;display:flex;gap:8px}
+#pInput{flex:1;height:38px;border:0;border-bottom:1px dashed #C9B6C0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:var(--mauve);outline:0;padding:0 4px}
+#pInput::placeholder{color:#C5B9BF}
+#pSend{height:38px;padding:0 14px;border:1px solid #E0D3DA;background:var(--paper);color:var(--mauve);font-size:13px;font-weight:700}
+#pSend:hover{background:var(--mauve);color:#fff}
+#pNotice{margin-top:12px;font-size:11px;font-weight:700;line-height:1.7;color:#B3A5AD;white-space:normal}
 #kRec{left:835px;top:75px;width:431px;height:759px;background:#fff;box-shadow:0 10px 30px rgba(152,125,141,.15);transition:opacity .6s ease}
-#kRec.fly{transition:left 1.3s cubic-bezier(.6,0,.25,1),top 1.3s cubic-bezier(.6,0,.25,1),width 1.3s cubic-bezier(.6,0,.25,1),height 1.3s cubic-bezier(.6,0,.25,1),opacity .4s ease,box-shadow 1.3s ease;box-shadow:0 4px 10px rgba(152,125,141,.1)}
+#kRec.fly{transition:left 1.4s cubic-bezier(.6,0,.25,1),top 1.4s cubic-bezier(.6,0,.25,1),width 1.4s cubic-bezier(.6,0,.25,1),height 1.4s cubic-bezier(.6,0,.25,1),opacity 1.4s ease,filter 1.4s ease;filter:blur(2px) brightness(1.3)}
 #kRec.gone{opacity:0;pointer-events:none}
-#kSeal{width:58px;height:58px;opacity:0;transform:scale(1.8) rotate(-18deg);pointer-events:none}
-#kSeal.on{opacity:1;transform:none;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
-#kView{left:0;top:0;width:1330px;height:900px;background:rgba(255,252,253,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .45s ease}
+#kView{left:0;top:0;width:1330px;height:900px;background:rgba(255,252,253,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .45s ease}
 #kView.on{opacity:1}
 #kView>*{position:absolute}
 #kClose{left:1247px;top:33px;width:50px;height:50px;border-radius:50%;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:600;font-size:18px}
-#vDate{left:64px;top:96px;font-size:30px;font-weight:900;color:var(--mauve)}
-#vWho{left:64px;top:150px;font-size:13px;font-weight:700;color:var(--gray)}
-#vNote{left:64px;top:262px;width:690px;white-space:normal;font-size:20px;font-weight:700;line-height:1.7;color:var(--mauve)}
-#vEmo{left:64px;top:402px;width:690px;display:flex;flex-wrap:wrap;gap:10px}
-#vEmo span{display:flex;align-items:center;gap:8px;padding:8px 15px;border:1px solid #E6DCE1;border-radius:20px;background:var(--paper);font-size:13px;font-weight:700;color:var(--gray)}
-#vEmo i{width:10px;height:10px;border-radius:50%}
-#vLand{left:64px;top:552px;font-size:15px;font-weight:700;color:var(--gray)}
-#vRec{left:835px;top:75px;width:431px;height:759px;background:#fff;box-shadow:0 10px 30px rgba(152,125,141,.15)}
+#vRec{left:449.5px;top:60px;width:431px;height:759px;background:#fff;box-shadow:0 10px 30px rgba(152,125,141,.15)}
 #s11 h4{margin:0;font-size:20px;font-weight:700;color:var(--mauve)}
 #map11{left:61px;top:135px;width:710px;height:320px}
 #signs11{left:64px;top:557px;width:700px;height:170px;display:flex;gap:24px;align-items:center;overflow-x:auto;overflow-y:hidden;padding:0 14px;box-sizing:border-box;scrollbar-width:none;cursor:grab;--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
@@ -362,7 +378,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
   <div class="stage">
     <div id="eye" class="a blinking"></div>
     <h1 class="tc">몽표 夢標</h1>
-    <p class="tc msg" id="msg01">화면을 길게 눌러 눈을 감아 보세요</p>
+    <p class="tc msg" id="msg01">화면을 길게 눌러 눈을 감습니다</p>
     <div id="gauge" class="a"><i></i></div>
     <button id="camBtn" class="a" type="button">카메라로 눈 감기</button>
   </div>
@@ -384,7 +400,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
       <img id="seal" src="assets/fig/seal.png" alt="" width="73" height="73">
     </div>
     <div id="bubs2"></div>
-    <div class="guide" id="hint2">초대장을 눌러 펼쳐 보세요 · 드래그하면 주위를 둘러봐요</div>
+    <div class="guide" id="hint2">초대장을 누르면 펼쳐집니다 · 드래그하면 주위를 둘러봅니다</div>
   </div>
   <div id="expand"></div>
 </section>
@@ -419,7 +435,6 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
         <span class="t" id="dest">꿈의 세계</span>
         <button id="enter" class="a" type="button">입장하기</button>
         <img id="stamp" class="a" src="assets/fig/stamp.png" alt="">
-        <div class="guide" id="hint4">이름을 적고 동그란 '입장하기'를 눌러 주세요 · 비워 두어도 괜찮아요</div>
       </article>
     </div>
   </div>
@@ -431,14 +446,14 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
   <div id="space"></div>
   <div class="stage">
     <p class="tc q" id="s05h">어떤 기억이 떠오르나요?</p>
-    <div class="guide" id="hint5">스크롤하면 안으로 걸어 들어가요 · 사진을 눌러 담아 보세요</div>
+    <div class="guide" id="hint5">스크롤하면 안으로 걸어 들어갑니다 · 사진을 누르면 기억이 담깁니다</div>
     <div id="tray" class="a" aria-label="고른 기억"></div>
     <button class="btn" id="next5" disabled>다음</button>
     <div id="s06ui" hidden>
       <p class="tc q" id="s06h">어디에서 꿈을 꿀까요?</p>
       <div id="land"></div>
       <button class="btn" id="go6">들어가기</button>
-      <div class="guide" id="hint6">← 좌우로 끌어 넘기거나 양옆을 눌러 배경을 골라 보세요 →</div>
+      <div class="guide" id="hint6">← 좌우로 끌어 넘기거나 양옆을 눌러 배경을 고릅니다 →</div>
     </div>
   </div>
 </section>
@@ -453,14 +468,14 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
         <div id="emptySign" hidden><span class="o" style="left:0;top:0;width:628px;height:628px;background:var(--paper)"></span><span class="o" style="left:32px;top:32px;width:564px;height:564px"></span></div>
       </div>
       <p id="nearMsg" class="tc">손을 대면 이 간판이 당신의 마음을 읽습니다</p>
-      <p id="nearSub" class="tc">간판 바깥을 누르면 거리로 돌아가요</p>
+      <p id="nearSub" class="tc">간판 바깥을 누르면 거리로 돌아갑니다</p>
       <svg id="hand" class="a" viewBox="0 0 76 92" aria-hidden="true"><g fill="#FFFCFD" fill-opacity=".62">
         <rect x="16" y="8" width="11" height="44" rx="5.5"/><rect x="28.5" y="2" width="11" height="48" rx="5.5"/><rect x="41" y="5" width="11" height="46" rx="5.5"/><rect x="53.5" y="14" width="10" height="38" rx="5"/>
         <rect x="2" y="40" width="11" height="32" rx="5.5" transform="rotate(-32 7.5 56)"/><path d="M14 40 H64 V62 C64 80 54 90 39 90 C24 90 14 80 14 64 Z"/></g></svg>
       <button id="handBtn" class="a" type="button">카메라로 손 대기</button>
       <svg id="press" class="a" viewBox="0 0 134 134"><circle id="pressFill" cx="67" cy="67" r="61" fill="none" stroke="#987D8D" stroke-width="5" stroke-dasharray="383.3" stroke-dashoffset="383.3" transform="rotate(-90 67 67)"/><circle cx="67" cy="67" r="7" fill="#987D8D"/></svg>
     </div>
-    <div class="guide" id="hint7">빈 곳을 누르면 다음 간판까지 걸어가요 · 아래 점을 누르면 그 간판으로 · 간판을 누르면 다가가요</div>
+    <div class="guide" id="hint7"><b>걷는 법</b>빈 곳을 누르거나 스페이스 · 위쪽 방향키를 누르면 다음 간판까지 걸어갑니다 · 아래쪽 방향키를 누르면 뒤로 물러납니다<br>아래 점을 누르면 그 간판으로 바로 가고, 간판을 누르면 가까이 다가갑니다</div>
     <div id="dots" class="a"></div>
     <button class="btn" id="wake">깨어나기</button>
     <button class="btn" id="back7">← 배경 다시 고르기</button>
@@ -501,7 +516,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
     <span class="t ax" style="right:679px;top:388px">유쾌</span>
     <div id="padGrid" class="a nopt"></div>
     <div id="padHit" class="a" role="presentation"><span id="padDot"></span></div>
-    <div class="guide" id="hint10">점을 끌거나 아래 슬라이더를 움직여 보세요</div>
+    <div class="guide" id="hint10">점을 끌거나 아래 슬라이더를 움직이면 간판이 바뀝니다</div>
     <h4 class="t" style="left:64px;top:450px">지금 조합</h4>
     <div id="combo" class="a">
       <span style="left:29px;top:31px">형태소</span><span id="iM" style="left:110px;top:31px"></span>
@@ -538,8 +553,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
     <button class="btn" id="save11">여정표 저장</button>
     <button class="btn" id="again">다시 잠들기</button>
     <button class="btn" id="keep11">꿈 보관소로</button>
-    <div class="guide off" id="hint11a">← 옆으로 넘겨 더 볼 수 있어요 →</div>
-    <div class="guide off" id="hint11b">여정표를 저장하거나, 꿈 보관소에 맡겨 보세요</div>
+    <div class="guide off" id="hint11a">← 옆으로 넘겨 더 볼 수 있습니다 →</div>
+    <div class="guide off" id="hint11b">여정표를 저장하거나, 꿈 보관소에 맡깁니다</div>
     <span class="tc" id="msg11"></span>
   </div>
 </section>
@@ -550,44 +565,56 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
     <img class="a nopt" src="assets/fig/glow03.png" alt="" style="left:95px;top:0;width:1140px;height:900px">
     <div id="kWrite" class="a">
       <h4 class="t" style="left:64px;top:75px">꿈 보관소</h4>
-      <p class="t" id="kIntro">깨어나면 꿈은 금세 흐려져요.<br>오늘 밤의 꿈을 한 줄로 적어 보관소에 맡겨 두세요.<br>맡긴 꿈은 이 기기의 보관소에 남아, 다음에 잠들 때 다시 꺼내 볼 수 있어요.</p>
+      <p class="t" id="kIntro">깨어나면 꿈은 금세 흐려집니다.<br>오늘 밤 몽표에서의 꿈을 한 줄로 적어 보관소에 맡겨 두어요.<br>맡긴 꿈은 보관소에 남아, 다음에 잠들 때 다시 꺼내 봅니다.</p>
       <label class="t lab" for="kNote" style="left:64px;top:300px">꿈 한 줄</label>
       <img class="a nopt" src="assets/fig/field_name.png" alt="" style="left:62.5px;top:332.5px;width:567px;height:55px">
       <input id="kNote" class="field" maxlength="40" placeholder="예) 따뜻한 바다에서 오래 머물렀다" autocomplete="off">
       <span id="kCount" class="t">0 / 40</span>
       <p class="t" id="kInfo"></p>
-      <div class="guide" id="hint12a">한 줄을 적고 '보관하기'를 눌러 주세요 · 비워 두어도 괜찮아요</div>
+      <div class="guide" id="hint12a">한 줄을 적고 '보관하기'를 누릅니다 · 비워 두어도 괜찮습니다</div>
       <button class="btn" id="kSave">보관하기</button>
       <button class="btn" id="kBack">← 여정표로</button>
     </div>
-    <div id="kShelf" class="a">
+    <div id="kWorld" class="a">
+      <canvas id="wCv" class="a"></canvas>
       <h4 class="t" style="left:64px;top:75px">꿈 보관소</h4>
       <p class="t" id="kCnt"></p>
-      <div id="kRow" class="a"></div>
-      <div class="guide" id="hint12b">카드를 누르면 그날의 여정표를 다시 볼 수 있어요 · 옆으로 넘겨 보세요</div>
+      <p class="t" id="kLive"></p>
+      <div id="wTip" class="a"><b></b><span></span><em></em></div>
+      <div class="guide" id="hint12b">끌어서 꿈 세계를 둘러봅니다 · 별자리를 누르면 그 꿈이 펼쳐집니다</div>
       <button class="btn" id="kAgain">다시 잠들기</button>
       <button class="btn" id="kBack2">← 여정표로</button>
+      <button class="btn" id="kMine">나의 꿈으로</button>
+      <aside id="wPanel" class="a" aria-label="맡겨진 꿈">
+        <button class="btn" id="pClose" aria-label="닫기">X</button>
+        <div id="pScroll">
+          <div id="pSignBox"><img id="pSign" alt=""></div>
+          <p id="pWho"></p>
+          <p id="pDate"></p>
+          <p id="pNote"></p>
+          <p class="plab">들어간 꿈 간판</p>
+          <div id="pSigns"></div>
+          <p class="plab">여정표</p>
+          <img id="pRec" alt="여정표 크게 보기">
+          <div id="pAct"><button id="pStar" type="button">☆ 별 달기 <b>0</b></button><span id="pSeen">다녀간 여행자 0</span></div>
+          <p class="plab">답장</p>
+          <div id="pReplies"></div>
+          <div id="pWrite"><input id="pInput" maxlength="60" placeholder="이 꿈에 한 줄 답장을 남깁니다" autocomplete="off"><button id="pSend" type="button">보내기</button></div>
+          <p id="pNotice"></p>
+        </div>
+      </aside>
     </div>
     <img id="kRec" class="a" alt="오늘의 꿈 여정표">
-    <img id="kSeal" class="a" src="assets/fig/seal.png" alt="">
-    <div id="kView" class="a" hidden role="dialog" aria-label="맡긴 꿈 다시 보기">
+    <div id="kView" class="a" hidden role="dialog" aria-label="여정표 크게 보기">
       <button class="btn" id="kClose" aria-label="닫기">X</button>
-      <p class="t" id="vDate"></p>
-      <p class="t" id="vWho"></p>
-      <span class="t lab" style="left:64px;top:230px">꿈 한 줄</span>
-      <p class="t" id="vNote"></p>
-      <span class="t lab" style="left:64px;top:370px">들어간 꿈</span>
-      <div id="vEmo" class="a"></div>
-      <span class="t lab" style="left:64px;top:520px">배경 · 꿈의 날씨</span>
-      <p class="t" id="vLand"></p>
-      <img id="vRec" class="a" alt="그날의 꿈 여정표">
+      <img id="vRec" class="a" alt="여정표">
     </div>
   </div>
 </section>
 
 <div id="veil"></div>
 <div id="wakeEye" aria-hidden="true"></div>
-<p id="enterMsg">꿈 속으로 들어갑니다.</p>
+<p id="enterMsg">꿈 속으로 들어갑니다</p>
 
 <script src="js/data.js"></script>
 <script src="js/sound.js"></script>
