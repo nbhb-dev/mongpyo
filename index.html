@@ -302,8 +302,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #kSave{left:63px;top:783px;width:183px}
 #kBack,#kBack2{left:278px;top:783px;width:183px}
 #kAgain{left:63px;top:783px;width:183px}
-#kCnt{left:64px;top:112px;font-size:13px;font-weight:700;color:var(--mauve);opacity:.85}
-#kLive{left:64px;top:136px;font-size:12px;font-weight:700;color:#A99AA2}
+#kCnt{left:64px;top:75px;font-size:17px;font-weight:700;color:var(--mauve)}
+#kLive{left:64px;top:106px;font-size:13px;font-weight:700;color:var(--mauve);opacity:.8}
 #kWorld{left:0;top:0;width:1330px;height:900px;pointer-events:none;transition:opacity 1s ease}
 #kWorld>*{pointer-events:auto}
 #wCv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;transition:opacity 1s ease}
@@ -583,7 +583,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
       <p class="t" id="kIntro">깨어나면 꿈은 금세 흐려집니다.<br>오늘 밤 몽표에서의 꿈을 한 줄로 적어 보관소에 맡겨 두어요.<br>맡긴 꿈은 보관소에 남아, 다음에 잠들 때 다시 꺼내 봅니다.</p>
       <label class="t lab" for="kNote" style="left:64px;top:300px">꿈 한 줄</label>
       <img class="a nopt" src="assets/fig/field_name.png" alt="" style="left:62.5px;top:332.5px;width:567px;height:55px">
-      <input id="kNote" class="field" maxlength="40" placeholder="예) 따뜻한 바다에서 오래 머물렀다" autocomplete="off">
+      <input id="kNote" class="field" maxlength="40" placeholder="예) 설레다가, 이유 없이 조금 쓸쓸해졌다" autocomplete="off">
       <span id="kCount" class="t">0 / 40</span>
       <p class="t" id="kInfo"></p>
       <div class="guide" id="hint12a">한 줄을 적고 보관하기를 누릅니다<br>비워 두어도 괜찮습니다</div>
@@ -591,7 +591,6 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
       <button class="btn" id="kBack">← 여정표로</button>
     </div>
     <div id="kWorld" class="a">
-      <h4 class="t" style="left:64px;top:75px">꿈의 골목</h4>
       <p class="t" id="kCnt"></p>
       <p class="t" id="kLive"></p>
       <div id="wTip" class="a"><b></b><span></span><em></em></div>
