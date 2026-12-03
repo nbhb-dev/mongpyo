@@ -8,7 +8,10 @@
 window.Gen = (() => {
   const PAL = { orange:'#E1946B', cream:'#FBDDB7', cyan:'#AADBE5', blue:'#9FABD7', lilac:'#E0B7D5' };
   let cv, ctx, W = 579, H = 592, dpr = 1, emoImgs = {}, onChange = null, dirty = true, run = false, raf = 0;
-  const state = { v:.65, a:.85 };
+  const state = { v:.65, a:.85, seed: 1 };
+  // 사람마다 다른 씨앗: 이름, 입장 번호, 고른 기억, 들어간 꿈 → 같은 좌표여도 다른 간판
+  const hashStr = t => { let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
   const smooth = (a,b,x) => { const k = clamp((x-a)/(b-a),0,1); return k*k*(3-2*k); };
@@ -69,70 +72,112 @@ window.Gen = (() => {
   function bubble(c, x, y, r, A, B){ const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(A, .9)); g.addColorStop(.7, rgba(B, .55)); g.addColorStop(1, rgba(B, .25));
     c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI*2); c.fill(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = Math.max(.6, r*.06); c.stroke(); }
 
-  // ── 리듬 연산: 같은 형태소를 어떻게 놓는가 [x, y, 크기, 회전, 진하기] ──
-  function layout(rhythm, v, a){
-    const L = [];
-    if (rhythm === '잔상'){ // 하나가 지나간 자리에 고르게 옅어지는 자취 (완만한 곡선)
-      for (let i = 0; i < 6; i++){ const t = i/5; L.push([.3 - t*.66, -.22 + t*.44 - Math.sin(t*Math.PI)*.08, .34*(1 - t*.4), .25, 1 - t*.78]); }
-    } else if (rhythm === '반복'){ // 같은 형태가 둘레를 돌며 되풀이 (크기가 숨 쉬듯 커졌다 작아짐)
-      const n = 7, off = v*.5;
-      for (let i = 0; i < n; i++){ const ang = off + i/n*Math.PI*2, r = .5; L.push([Math.cos(ang)*r, Math.sin(ang)*r*.94, i % 2 ? .15 : .2, ang + Math.PI/2, .9]); }
-      L.push([0, 0, .26, off, .95]);
-    } else if (rhythm === '충돌'){ // 두 덩어리가 가운데서 부딪히고, 같은 간격으로 조각이 튕겨 나감
-      L.push([-.17, .04, .4, .3, .95]); L.push([.19, -.06, .34, 1.9, .92]);
-      for (let i = 0; i < 5; i++){ const ang = i/5*Math.PI*2 + .4, r = .62; L.push([Math.cos(ang)*r, Math.sin(ang)*r*.9, .12, ang, .75]); }
-    } else { // 흐리게: 크게 번진 덩어리 위에 하나만 또렷
-      L.push([-.18, .08, .52, .2, -.55]); L.push([.22, -.05, .46, 1.4, -.5]);
-      L.push([.02, .04, .3, .4, .9]);
+  // ── 리듬 연산: 같은 형태소를 어떻게 놓는가 [x, y, 크기, 회전, 진하기] — 씨앗마다 배치가 달라짐 ──
+  function layout(rhythm, v, a, R){
+    const L = [], tau = Math.PI*2;
+    if (rhythm === '잔상'){ // 하나가 지나간 자리에 옅어지는 자취: 휘는 정도, 방향, 자취 수가 사람마다 다름
+      const n = 5 + Math.floor(R()*4), a0 = R()*tau, len = .6 + R()*.35, bend = (R() - .5)*1.4, s0 = .3 + R()*.12, two = R() < .35;
+      for (let tr = 0; tr < (two ? 2 : 1); tr++){ const off = tr ? (R() < .5 ? 1 : -1)*(.22 + R()*.12) : 0, sc = tr ? .6 : 1;
+        for (let i = 0; i < n; i++){ const t = i/(n - 1), d = (t - .5)*len*2, b = Math.sin(t*Math.PI)*bend*.35 + off;
+          L.push([Math.cos(a0)*d - Math.sin(a0)*b, Math.sin(a0)*d + Math.cos(a0)*b, s0*sc*(1 - t*(.35 + R()*.2)), a0 + t*bend, (1 - t*.8)*(tr ? .7 : 1)]); } }
+    } else if (rhythm === '반복'){ // 같은 형태의 되풀이: 고리, 나선, 두 겹 고리, 격자 가운데 하나
+      const kind = Math.floor(R()*4), off = v*.5 + R()*tau;
+      if (kind === 0 || kind === 2){ const rings = kind === 2 ? [[.58, 9 + Math.floor(R()*4)], [.3, 5 + Math.floor(R()*3)]] : [[.48 + R()*.1, 5 + Math.floor(R()*7)]];
+        rings.forEach(([r, n], ri) => { for (let i = 0; i < n; i++){ const ang = off + ri*.4 + i/n*tau; L.push([Math.cos(ang)*r, Math.sin(ang)*r, (i % 2 ? .11 : .16)*(ri ? .8 : 1)*(kind ? .85 : 1.15), ang + Math.PI/2, .9 - ri*.15]); } });
+        if (R() < .7) L.push([0, 0, .2 + R()*.1, off, .95]);
+      } else if (kind === 1){ const n = 9 + Math.floor(R()*6), turns = 1.2 + R()*.8, dir = R() < .5 ? 1 : -1;
+        for (let i = 0; i < n; i++){ const t = i/(n - 1), ang = off + dir*t*turns*tau, r = .08 + t*.56; L.push([Math.cos(ang)*r, Math.sin(ang)*r, .07 + t*.13, ang, .55 + t*.4]); }
+      } else { const g = 3 + Math.floor(R()*2), st = 1.2/(g - .4), rot = R()*.6 - .3;
+        for (let i = 0; i < g; i++) for (let j = 0; j < g; j++){ let ux = (i - (g - 1)/2)*st*.82, uy = (j - (g - 1)/2)*st*.82; if (Math.hypot(ux, uy) > .7) continue;
+          const qx = ux*Math.cos(rot) - uy*Math.sin(rot), qy = ux*Math.sin(rot) + uy*Math.cos(rot); L.push([qx, qy, ((i + j) % 2 ? .11 : .15)*(4/g), rot, (i + j) % 2 ? .65 : .92]); }
+      }
+    } else if (rhythm === '충돌'){ // 두 덩어리가 부딪히고 조각이 튕겨 나감: 부딪히는 축, 크기, 파편 수와 방향이 다름
+      const ax = R()*tau, gap = .15 + R()*.08, s1 = .32 + R()*.12, s2 = .24 + R()*.12;
+      L.push([-Math.cos(ax)*gap, -Math.sin(ax)*gap, s1, ax + .3, .95]); L.push([Math.cos(ax)*gap*1.1, Math.sin(ax)*gap*1.1, s2, ax + 1.9, .92]);
+      const n = 4 + Math.floor(R()*6), bias = ax + Math.PI/2, spread = 1.2 + R()*2.4;
+      for (let i = 0; i < n; i++){ const ang = bias + (R() - .5)*spread + (i % 2 ? Math.PI : 0), r = .45 + R()*.28; L.push([Math.cos(ang)*r, Math.sin(ang)*r, .05 + R()*.09, ang, .55 + R()*.35]); }
+    } else { // 흐리게: 크게 번진 덩어리들 위에 또렷한 것 하나나 둘
+      const nb = 2 + Math.floor(R()*3);
+      for (let i = 0; i < nb; i++){ const ang = R()*tau, r = R()*.3; L.push([Math.cos(ang)*r, Math.sin(ang)*r, .36 + R()*.2, R()*3, -(.4 + R()*.2)]); }
+      const ns = R() < .4 ? 2 : 1; for (let i = 0; i < ns; i++){ const ang = R()*tau, r = ns > 1 ? .22 : R()*.12; L.push([Math.cos(ang)*r, Math.sin(ang)*r, ns > 1 ? .17 : .26 + R()*.08, R()*3, .92]); }
     }
     return L;
   }
 
+  // ── 가는 선 장식: 세련된 결을 위해 씨앗마다 한두 가지 ──
+  function hairline(c, cx, cy, R, kind, col, Rr){
+    c.save(); c.strokeStyle = rgba(col, .55); c.lineWidth = Math.max(.6, R*.006); c.lineCap = 'round';
+    if (kind === 0){ const r = R*(.62 + Rr()*.3), a0 = Rr()*6.28, sp = 2.2 + Rr()*2.6; c.beginPath(); c.ellipse(cx, cy, r, r*(.35 + Rr()*.5), Rr()*3, a0, a0 + sp); c.stroke(); } // 궤도선
+    else if (kind === 1){ const r = R*(.72 + Rr()*.2); c.setLineDash([R*.004, R*.03]); c.lineWidth = R*.012; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI*2); c.stroke(); } // 점선 둘레
+    else if (kind === 2){ const n = 14 + Math.floor(Rr()*18), a0 = Rr()*6.28, sp = 1 + Rr()*2.5; for (let i = 0; i < n; i++){ const t = a0 + i/n*sp, r1 = R*.78, r2 = R*(.84 + Rr()*.06); c.beginPath(); c.moveTo(cx + Math.cos(t)*r1, cy + Math.sin(t)*r1); c.lineTo(cx + Math.cos(t)*r2, cy + Math.sin(t)*r2); c.stroke(); } } // 눈금
+    else if (kind === 3){ const y = cy + (Rr() - .5)*R*.9, a = (Rr() - .5)*.8; c.translate(cx, y); c.rotate(a); c.beginPath(); c.moveTo(-R*.9, 0); c.lineTo(R*.9, 0); c.stroke(); } // 가로지르는 한 줄
+    else { for (let i = 0; i < 3 + Math.floor(Rr()*3); i++){ const x = cx + (Rr() - .5)*R*1.4, y = cy + (Rr() - .5)*R*1.4, r = R*(.025 + Rr()*.03); if (Math.hypot(x - cx, y - cy) > R*.85) continue; // 반짝임
+        c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); for (let k = 0; k < 8; k++){ const t = k/8*Math.PI*2, rr = k % 2 ? r*.22 : r; k ? c.lineTo(x + Math.cos(t)*rr, y + Math.sin(t)*rr) : c.moveTo(x + rr, y); } c.closePath(); c.fill(); } }
+    c.restore();
+  }
+
   // ── 한 장 그리기 ──
   function paint(c, Wd, Hd){
-    const { v, a } = state, I = info(), cols = palette(v, a);
-    const R = Math.min(Wd, Hd)*.36, cx = Wd/2, cy = Hd/2, T = I.tex;
+    const { v, a } = state, I = info(), base = palette(v, a), R0 = mul(state.seed);
+    // 씨앗으로 색 순서와 고르는 세 색이 달라짐
+    const cols = base.slice(); for (let i = cols.length - 1; i > 0; i--){ const j = Math.floor(R0()*(i + 1)); [cols[i], cols[j]] = [cols[j], cols[i]]; }
+    if (R0() < .5) cols.unshift(base[0]);
+    const R = Math.min(Wd, Hd)*.36, cx = Wd/2, cy = Hd/2, T = I.tex, spin = R0()*Math.PI*2, comp = .9 + R0()*.18;
     const wM = [smooth(.15,.45,v), smooth(-.15,-.45,v), 0]; wM[2] = Math.max(0, 1 - wM[0] - wM[1]);
     const hi = smooth(.47,.53,a), ps = smooth(-.03,.03,v);
     const wR = { '잔상': hi*ps, '충돌': hi*(1-ps), '반복': (1-hi)*ps, '흐리게': (1-hi)*(1-ps) };
 
-    // 간판 바탕 + 은은한 빛 번짐 (카드처럼)
+    // 간판 바탕 + 은은한 빛 번짐 (위치와 색이 사람마다 다름)
     c.save(); c.beginPath(); c.arc(cx, cy, R*1.06, 0, Math.PI*2); c.fillStyle = '#FFFCFD'; c.fill(); c.restore();
-    c.save(); c.beginPath(); c.arc(cx, cy, R*1.3, 0, Math.PI*2); c.clip();
-    glow(c, cx - R*.35, cy - R*.2, R*.9, cols[1], .28); glow(c, cx + R*.4, cy + R*.3, R*.8, cols[2], .22);
+    c.save(); c.beginPath(); c.arc(cx, cy, R*1.0, 0, Math.PI*2); c.clip();
+    for (let i = 0; i < 2 + Math.floor(R0()*2); i++){ const t = R0()*6.28, d = R*(.2 + R0()*.4); glow(c, cx + Math.cos(t)*d, cy + Math.sin(t)*d, R*(.6 + R0()*.5), cols[(i + 1) % cols.length], .16 + R0()*.14); }
+    const lines = [Math.floor(R0()*5)]; if (R0() < .45) lines.push((lines[0] + 1 + Math.floor(R0()*4)) % 5);
+    lines.filter(k => k < 4).forEach(k => hairline(c, cx, cy, R, k, '#8F7A86', R0));
 
     for (const rh of Object.keys(wR)){ const wr = wR[rh]; if (wr < .03) continue;
-      layout(rh, v, a).forEach(([ux, uy, us, rot, al], i) => {
-        const pick = rnd(i*3.7 + 1.3), k = pick < wM[0] ? 0 : pick < wM[0] + wM[1] ? 1 : 2;
-        const x = cx + ux*R, y = cy + uy*R; let r = us*R, o = { rot, sx:1, sy:1, spike: T === '뾰족하게' ? 1 : 0 };
+      const Rl = mul(state.seed + rh.charCodeAt(0)*131);
+      const LL = layout(rh, v, a, Rl), ext = Math.max(...LL.map(([x0, y0, s0]) => Math.hypot(x0, y0) + s0*1.1)), fit = Math.min(1, .9/(ext*comp));
+      LL.map(([x0, y0, s0, r0, a0]) => [x0*fit, y0*fit, s0*fit, r0, a0]).forEach(([ux0, uy0, us, rot, al], i) => {
+        const Rp = mul(state.seed*7 + i*977 + rh.charCodeAt(0));
+        const ux = (ux0*Math.cos(spin) - uy0*Math.sin(spin))*comp, uy = (ux0*Math.sin(spin) + uy0*Math.cos(spin))*comp;
+        const pick = Rp(), k = pick < wM[0] ? 0 : pick < wM[0] + wM[1] ? 1 : 2;
+        const x = cx + ux*R, y = cy + uy*R; let r = us*R*(.9 + Rp()*.2), o = { rot: rot + spin, sx:1, sy:1, spike: T === '뾰족하게' ? 1 : 0 };
+        if (k === 1){ o.sy = .85 + Rp()*.5; }               // 삼각형 비율이 조금씩 다름
+        const bs = 1.3 + v + Rp()*6;                         // 비정형 윤곽이 조각마다 다름
         let alpha = Math.abs(al)*wr; const blurred = al < 0;
         if (T === '압축하기'){ o.sx = .55; o.sy = 1.25; }
         if (T === '늘리기'){ o.sx = 1.75; o.sy = .62; }
-        if (T === '비틀기'){ o.rot = rot + i*.6; o.sx = 1.3; o.sy = .7; }
-        if (T === '투명도') alpha *= .35 + .65*((i*3) % 5)/4;
-        const A = cols[i % 3], B = cols[(i+1) % 3];
+        if (T === '비틀기'){ o.rot = rot + spin + i*.6; o.sx = 1.3; o.sy = .7; }
+        if (T === '투명도') alpha *= .35 + .65*Rp();
+        const A = cols[(i + Math.floor(Rp()*2)) % cols.length], B = cols[(i + 1 + Math.floor(Rp()*2)) % cols.length];
         c.save(); if (blurred) c.filter = `blur(${R*.05}px)`;
-        if (T === '분해하기'){ // 한 형태에서 작은 같은 형태들이 부드럽게 떨어져 나감
-          piece(c, x, y, r*.8, k, 1.3 + v, o); fill(c, x, y, r*.8, A, B, alpha, i*5);
-          for (let f = 0; f < 3; f++){ const ang = rot + .6 + f*.55, d = r*(1.05 + f*.32), rr = r*(.32 - f*.07);
-            piece(c, x + Math.cos(ang)*d, y + Math.sin(ang)*d, rr, k, 1.3 + v, o); fill(c, x + Math.cos(ang)*d, y + Math.sin(ang)*d, rr, B, A, alpha*(.85 - f*.2), i*5+f+1); }
+        if (T === '분해하기'){ // 한 형태에서 작은 같은 형태들이 떨어져 나감
+          piece(c, x, y, r*.8, k, bs, o); fill(c, x, y, r*.8, A, B, alpha, i*5 + state.seed);
+          const nf = 2 + Math.floor(Rp()*3), dir = rot + Rp()*6.28;
+          for (let f = 0; f < nf; f++){ const ang = dir + f*(.45 + Rp()*.3), d = r*(1.05 + f*.3), rr = r*(.32 - f*.06);
+            if (rr <= 0) break; piece(c, x + Math.cos(ang)*d, y + Math.sin(ang)*d, rr, k, bs, o); fill(c, x + Math.cos(ang)*d, y + Math.sin(ang)*d, rr, B, A, alpha*(.85 - f*.18), i*5 + f + 1 + state.seed); }
         } else {
-          piece(c, x, y, r, k, 1.3 + v, o); fill(c, x, y, r, A, B, alpha, i*5+k);
-          if (T === '겹치기'){ for (let q = 1; q <= 2; q++){ const ox = r*.32*q*Math.cos(rot + q*1.9), oy = r*.32*q*Math.sin(rot + q*1.9), rr = r*(1 - q*.16);
-              piece(c, x+ox, y+oy, rr, k, 1.3 + v, { ...o, rot: o.rot + q*.5 }); fill(c, x+ox, y+oy, rr, cols[(i+q+1)%3], cols[(i+q)%3], alpha*(.62 - q*.12), i*11+q*3); } }
-          if (T === '작은 원 집합'){ for (let d = 0; d < 5; d++){ const t = d/5*Math.PI*2 + i, dx = x + Math.cos(t)*r*.62, dy = y + Math.sin(t)*r*.62; bubble(c, dx, dy, r*.18, cols[(d+i)%3], '#FFFCFD'); } }
+          piece(c, x, y, r, k, bs, o); fill(c, x, y, r, A, B, alpha, i*5 + k + state.seed);
+          if (T === '겹치기'){ const da = Rp()*6.28; for (let q = 1; q <= 2; q++){ const ox = r*.32*q*Math.cos(da + q*1.9), oy = r*.32*q*Math.sin(da + q*1.9), rr = r*(1 - q*.16);
+              piece(c, x+ox, y+oy, rr, k, bs, { ...o, rot: o.rot + q*.5 }); fill(c, x+ox, y+oy, rr, cols[(i+q+1)%cols.length], cols[(i+q)%cols.length], alpha*(.62 - q*.12), i*11 + q*3 + state.seed); } }
+          if (T === '작은 원 집합'){ const nd = 3 + Math.floor(Rp()*5), a0 = Rp()*6.28; for (let d = 0; d < nd; d++){ const t = a0 + d/nd*Math.PI*2, dx = x + Math.cos(t)*r*.62, dy = y + Math.sin(t)*r*.62; bubble(c, dx, dy, r*(.12 + Rp()*.1), cols[(d+i)%cols.length], '#FFFCFD'); } }
         }
         c.restore();
       });
     }
     // 비틀기: 꼬인 띠
-    if (T === '비틀기'){ c.save(); c.beginPath(); const y0 = cy + R*.35;
-      for (let i = 0; i <= 50; i++){ const u = i/50, px = cx - R*.7 + u*R*1.4, py = y0 + Math.sin(u*Math.PI*2 + v*2)*R*.1 - R*.05*Math.cos(u*Math.PI*4); i ? c.lineTo(px, py) : c.moveTo(px, py); }
-      for (let i = 50; i >= 0; i--){ const u = i/50, px = cx - R*.7 + u*R*1.4, py = y0 + Math.sin(u*Math.PI*2 + v*2)*R*.1 + R*.07*Math.cos(u*Math.PI*4); c.lineTo(px, py); }
+    if (T === '비틀기'){ c.save(); c.translate(cx, cy); c.rotate(spin*.5); c.translate(-cx, -cy); c.beginPath(); const y0 = cy + R*.35, ph = R0()*6;
+      for (let i = 0; i <= 50; i++){ const u = i/50, px = cx - R*.7 + u*R*1.4, py = y0 + Math.sin(u*Math.PI*2 + ph)*R*.1 - R*.05*Math.cos(u*Math.PI*4); i ? c.lineTo(px, py) : c.moveTo(px, py); }
+      for (let i = 50; i >= 0; i--){ const u = i/50, px = cx - R*.7 + u*R*1.4, py = y0 + Math.sin(u*Math.PI*2 + ph)*R*.1 + R*.07*Math.cos(u*Math.PI*4); c.lineTo(px, py); }
       c.closePath(); fill(c, cx, y0, R*.7, cols[0], cols[2], .8, 77); c.restore(); }
-    // 작은 방울
-    for (let i = 0; i < 6; i++){ const t = i/6*Math.PI*2 + .5 + v*.6, d = R*.82, x = cx + Math.cos(t)*d, y = cy + Math.sin(t)*d, r = R*(i % 2 ? .04 : .06);
-      bubble(c, x, y, r, cols[i % 3], '#FFFCFD'); }
+    // 위에 얹는 가는 결 (반짝임 등)
+    lines.filter(k => k === 4).forEach(k => hairline(c, cx, cy, R, k, '#8F7A86', R0));
+    // 작은 방울: 수와 자리가 사람마다 다름
+    const nbub = 3 + Math.floor(R0()*6), ba = R0()*6.28, bspan = 2 + R0()*4.28;
+    for (let i = 0; i < nbub; i++){ const t = ba + i/nbub*bspan, d = R*(.74 + R0()*.14), x = cx + Math.cos(t)*d, y = cy + Math.sin(t)*d, r = R*(.025 + R0()*.04);
+      bubble(c, x, y, r, cols[i % cols.length], '#FFFCFD'); }
+    // 아주 고운 입자 (인쇄된 종이 결)
+    for (let i = 0; i < 260; i++){ const t = R0()*6.28, d = Math.sqrt(R0())*R, x = cx + Math.cos(t)*d, y = cy + Math.sin(t)*d; c.fillStyle = R0() < .5 ? 'rgba(255,255,255,.35)' : 'rgba(143,122,134,.08)'; c.fillRect(x, y, R*.006, R*.006); }
     c.restore();
     // 원 간판 테두리 (이중선)
     c.save(); c.strokeStyle = 'rgba(40,40,40,.9)'; c.lineWidth = 1.2;
@@ -180,5 +225,7 @@ window.Gen = (() => {
     return c;
   }
   addEventListener('resize', () => run && size());
-  return { init, start, stop, info, snapshot, get state(){ return state; } };
+  function setSeed(text){ state.seed = hashStr(String(text)) || 1; dirty = true; }
+  function reroll(){ state.seed = (Math.imul(state.seed, 1664525) + 1013904223) >>> 0 || 1; dirty = true; }
+  return { init, start, stop, info, snapshot, setSeed, reroll, get state(){ return state; } };
 })();

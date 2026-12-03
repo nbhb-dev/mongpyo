@@ -441,8 +441,10 @@ function fillCard(e){
       });
       for (const id of ['#slV','#slA','#padHit']) $(id).addEventListener('pointerdown', () => $('#hint10').classList.add('off'));
     }
+    if (!Gen.state.seeded){ Gen.setSeed([S.name, S.no, (S.mems || []).map(o => o.id).join(','), (S.visits || []).join(','), S.land, Date.now()].join('|')); Gen.state.seeded = true; }
     Gen.start();
   };
+  $('#reroll10').addEventListener('click', () => { Gen.reroll(); Snd.click && Snd.click(); });
   const back = async () => { Gen.stop(); await window.__backToStreet(); };
   $('#back10').addEventListener('click', back);
   $('#hang10').addEventListener('click', async () => { const img = Gen.snapshot(900); Street.setFilled(sign.slot, img); S.filled[sign.slot] = img;
@@ -692,7 +694,7 @@ function fillCard(e){
     x.fillStyle = '#5d585d'; x.fillRect(left - 4, top - PARA + 6, 8, GROUND - top + PARA - 6); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(left - 3, top - PARA + 6, 2, GROUND - top + PARA - 6);
     // 안에서 새어 나오는 불빛 (가까이 갔을 때)
     if (hv || mine){ x.save(); x.globalCompositeOperation = 'screen'; const a = hv ? .5 : .22, rg = x.createRadialGradient(Wn[0] + Wn[2]/2, Wn[1] + Wn[3]*.45, 4, Wn[0] + Wn[2]/2, Wn[1] + Wn[3]*.45, Wn[2]*.7);
-      rg.addColorStop(0, `rgba(255,236,206,${a})`); rg.addColorStop(1, 'rgba(255,236,206,0)'); x.fillStyle = rg; x.fillRect(Wn[0], Wn[1], Wn[2], Wn[3]); x.restore(); }
+      rg.addColorStop(0, `rgba(255,255,255,${a})`); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.fillRect(Wn[0], Wn[1], Wn[2], Wn[3]); x.restore(); }
     const paper = (cx, cy, w, h, rot, tape) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(-w/2 + 2, -h/2 + 3, w, h); x.fillStyle = '#FFFFFF'; x.fillRect(-w/2, -h/2, w, h);
       if (tape){ x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(-11, -h/2 - 5, 22, 9); } return () => x.restore(); };
     if (empty){
