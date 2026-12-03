@@ -662,12 +662,13 @@ function fillCard(e){
   ];
   const shopOf = (d, i) => SHOPS[d ? Math.floor(rnd(d.key + 's')()*SHOPS.length) : ((i % 3) + 3) % 3];
   // 가게 높이: 들어간 꿈 간판이 많을수록 벽이 위로 높아짐
-  const paraOf = d => d ? 34 + Math.min(8, (d.visits || []).length)*26 : 34;
+  // 간판이 있으면 간판이 들어갈 만큼만 벽을 올림
+  const signDim = si => { const h = 180, ww = Math.min(SHOP*.62, si.width*h/si.height); return [ww, ww*si.height/si.width]; };
   function shopGeo(sh, sx){ const s = SHOP/1100, left = sx - SHOP/2, y0 = sh.y0 || 0, top = GROUND - (sh.g - y0)*s;
     const R = r => [left + r[0]*s, top + (r[1] - y0)*s, (r[2] - r[0])*s, (r[3] - r[1])*s];
     return { s, left, top, F: R(sh.f), Wn: R(sh.w), D: R(sh.dr) }; }
   function drawShop(x, d, sx, t, empty, idx){
-    const sh = shopOf(empty ? null : d, idx), G = shopGeo(sh, sx), { s, left, top, F, Wn, D } = G, ph = img(sh.src), PARA = paraOf(empty ? null : d);
+    const sh = shopOf(empty ? null : d, idx), G = shopGeo(sh, sx), { s, left, top, F, Wn, D } = G, ph = img(sh.src), si = empty ? null : img(d.sign), SD = si ? signDim(si) : null, PARA = SD ? Math.max(14, SD[1] + 24 - (F[1] - top)) : 14;
     const hv = !empty && (hover === d.key || openKey === d.key), mine = !empty && (myKeys.has(d.key) || d.uid === W.uid);
     if (!ph){ x.fillStyle = '#b9b5b9'; x.fillRect(left, top - PARA, SHOP, GROUND - top + PARA); return; }
     // 위로 이어진 벽 (사진 윗부분을 뒤집어 이어 붙임) + 갓돌
@@ -718,11 +719,10 @@ function fillCard(e){
     x.fillStyle = sh.dark ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.35)'; x.fillText(nm, sx + 1, fy + 1);
     x.fillStyle = sh.dark ? 'rgba(232,228,224,.9)' : 'rgba(58,52,56,.88)'; x.fillText(nm, sx, fy);
     // 직접 만든 간판: 이어 올린 벽에 쇠 받침으로 고정
-    const si = img(d.sign);
-    if (si){ const h = Math.max(60, Math.min(128, PARA + (F[1] - top) - 14)), ww = Math.min(SHOP*.7, si.width*h/si.height), hh = ww*si.height/si.width, cy = F[1] - hh/2 + 10, a = Math.sin(t*.6 + rnd(d.key)()*6)*.004;
-      x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(sx + 4, cy + 8, ww*.48, hh*.48, 0, 0, 7); x.fill();
+    if (si){ const [ww, hh] = SD, cy = F[1] - 10 - hh/2, a = Math.sin(t*.6 + rnd(d.key)()*6)*.004;
+      x.fillStyle = 'rgba(0,0,0,.12)'; x.beginPath(); x.ellipse(sx + 3, cy + 6, ww*.46, hh*.46, 0, 0, 7); x.fill();
       x.save(); x.translate(sx, cy); x.rotate(a); x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 10; x.shadowOffsetY = 5; x.drawImage(si, -ww/2, -hh/2, ww, hh); x.restore();
-      x.fillStyle = '#4a454a'; [-1, 1].forEach(u => { x.beginPath(); x.arc(sx + u*ww*.18, cy - hh/2 + 6, 2.2, 0, 7); x.fill(); x.beginPath(); x.arc(sx + u*ww*.18, cy + hh/2 - 6, 2.2, 0, 7); x.fill(); }); }
+    }
   }
 
   function frame(now){
