@@ -50,7 +50,7 @@ window.Cam = (() => {
     try { await Cam.open(); } catch (err){ btn.textContent = Cam.errText(err); running = false; return; }
     let lm;
     try { lm = await Cam.faceModel(); }
-    catch (err){ console.warn('eyecam', err); btn.textContent = '눈 인식을 불러오지 못했어요 · 화면을 길게 눌러 주세요'; running = false; return; }
+    catch (err){ console.warn('eyecam', err); btn.textContent = '눈 인식을 불러오지 못했습니다. 화면을 길게 누릅니다'; running = false; return; }
     btn.textContent = '눈을 2초 동안 감아 보세요';
     if (msg) msg.textContent = '화면을 길게 누르거나, 눈을 2초 동안 감아 보세요';
     let closedSince = 0;

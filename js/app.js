@@ -273,7 +273,7 @@ async function enter07(){
   const lit = new Set(S.mems.map(o => o.emo));
   const memories = S.mems.map(o => ({ img: S.objImgs[o.id], emo: o.emo }));
   await Street.build({ land: S.land, lit, memories, signs: S.signs, filled: S.filled, city: S.city, weather: S.weather });
-  await fadeTo('s07', 'white', 800, 300); Street.start(); Snd.land(S.land); Snd.street(true); placeName(`간판 거리 · 오늘 꿈의 날씨는 ${S.weather.name}`);
+  await fadeTo('s07', 'white', 800, 300); Street.start(); Snd.land(S.land); Snd.street(true); placeName(`오늘 꿈의 날씨는 ${S.weather.name}`);
   $('#hint7').classList.remove('off'); walks7 = 0; setTimeout(() => hideGuide('#hint7'), 30000);
 }
 // 걷는 법 안내: 몇 걸음 걸어 보면 사라짐
@@ -289,11 +289,11 @@ function placeName(t){ const el = $('#place'); el.textContent = t; el.classList.
 Street.onProgress = ({ hovered, pos, signs }) => {
   const passed = signs.filter(s => s.cz > pos[2]).length;
   const nextS = signs.find(s => s.cz < pos[2] - 1);
-  const where = nextS ? `다음 간판 · ${nextS.name}  ${Math.max(0, Math.round(pos[2] - nextS.cz))}m` : '거리의 끝';
+  const where = nextS ? `다음 간판 ${nextS.name}  ${Math.max(0, Math.round(pos[2] - nextS.cz))}m` : '거리의 끝';
   const key = passed + where;
   if (key !== lastInfo){ lastInfo = key;
     $('#infoName').textContent = S.name || '이름 없는 여행자'; $('#infoNo').textContent = 'No.' + String(S.no||0).padStart(4,'0');
-    $('#infoWhere').textContent = `간판 거리 · ${LANDNAME[S.land] || '도시'} · ${S.weather ? S.weather.name : ''}`; $('#infoNext').textContent = where;
+    $('#infoWhere').textContent = `${LANDNAME[S.land] || '도시'}의 간판 거리${S.weather ? ', ' + S.weather.name : ''}`; $('#infoNext').textContent = where;
     $('#infoMem').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${S.mems[i] ? 'on' : ''}"></i>`).join(''); }
   [...dotsEl.children].forEach((d, i) => { d.className = i < passed ? 'on' : i === passed ? 'now' : ''; if (signs[i]) d.dataset.n = signs[i].name; });
   $('#gl').classList.toggle('hot', !!hovered && Street.mode === 'walk');
@@ -318,7 +318,7 @@ async function startHand(){
   const btn = $('#handBtn'), msg = $('#nearMsg'); if (handStop || !curSign) return;
   btn.textContent = '카메라를 켜는 중…';
   try { await Cam.open(); } catch (err){ btn.textContent = Cam.errText(err); return; }
-  let lm; try { lm = await Cam.handModel(); } catch (err){ btn.textContent = '손 인식을 불러오지 못했습니다 · 간판을 길게 누릅니다'; return; }
+  let lm; try { lm = await Cam.handModel(); } catch (err){ btn.textContent = '손 인식을 불러오지 못했습니다. 간판을 길게 누릅니다'; return; }
   if ($('#nearUI').hidden) return;
   btn.textContent = '손바닥을 카메라에 가까이 댑니다'; msg.textContent = '손바닥을 펴서 카메라 가까이 대면 간판이 반응합니다';
   const hand = $('#hand'); hand.classList.add('cam'); let since = 0;
@@ -371,11 +371,11 @@ async function enter08(s){
 // ── 꿈 속 안내: 감정마다 무엇을 해 보면 되는지 — 해 보면(또는 잠시 뒤) 사라짐, '?'를 누르면 다시 보임
 const HOW = {
   seollem:   ['커서를 천천히 움직입니다', '지나는 자리마다 설렘이 살며시 비켜나고, 반짝이는 꼬리가 따라옵니다', 'move'],
-  oeroum:    ['별에 커서를 가까이 가져갑니다', '가장 가까운 별 하나만 또렷해지지만 자꾸 멀어집니다 · 끝까지 따라가면 잠시 머뭅니다', 'move'],
+  oeroum:    ['별에 커서를 가까이 가져갑니다', '가장 가까운 별 하나만 또렷해지지만 자꾸 멀어집니다. 끝까지 따라가면 잠시 머뭅니다', 'move'],
   huimang:   ['화면을 길게 꾹 누릅니다', '누르는 만큼 빛이 끝없이 자라고, 손을 떼면 위로 떠오릅니다', 'press'],
   bunno:     ['조각을 잡아당겼다가 놓습니다', '화면을 휘저을수록 분노가 달아오릅니다', 'press'],
   geurium:   ['커서를 천천히 이리저리 움직입니다', '지나간 자리마다 기억의 잔상이 겹겹이 남고, 잠시 머물면 흩어진 기억이 모여듭니다', 'move'],
-  jeulgeoum: ['아무 곳이나 누릅니다', '팡! 하고 터집니다 · 연달아 누를수록 더 크게 터집니다', 'press'],
+  jeulgeoum: ['아무 곳이나 누릅니다', '팡! 하고 터집니다. 연달아 누를수록 더 크게 터집니다', 'press'],
   pyeonan:   ['커서로 방울을 살랑살랑 쓰다듬습니다', '쓰다듬은 방울은 힘을 빼고 아주 천천히 가라앉습니다', 'move'],
   buran:     ['화면을 길게 꾹 누릅니다', '누르는 동안 금이 번지고, 손을 떼면 천천히 아뭅니다', 'press']
 };
@@ -487,7 +487,7 @@ function fillCard(e){
     if (!row.children.length) row.innerHTML = '<span class="empty11">아직 들어간 꿈 간판이 없습니다</span>';
     row.scrollLeft = 0; requestAnimationFrame(fade11);
     $('#hint11a').classList.add('off'); $('#hint11b').classList.add('off');
-    $('#wx11').textContent = S.weather ? `오늘 꿈의 날씨 · ${S.weather.name}` : '';
+    $('#wx11').textContent = S.weather ? `오늘 꿈의 날씨는 ${S.weather.name}` : '';
     drawReceipt(ids11);
     $('#stamp11').classList.remove('on');
     if (!wait) play11();
@@ -535,7 +535,7 @@ function fillCard(e){
     const cnt = {}; S.mems.forEach(o => cnt[o.emo] = (cnt[o.emo] || 0) + 1); const topE = Object.keys(cnt).sort((a,b) => cnt[b] - cnt[a])[0];
     T(S.name || '이름 없는 여행자', 27, 151, 11, 700, '#777'); T(`${d.getFullYear()}.${pad2(d.getMonth()+1)}.${pad2(d.getDate())}`, 27, 167, 11, 700, '#777');
     const rows = [['잠든 시각', tm(d)], ['깨어난 시각', tm(now)], null,
-      ['처음 들어간 꿈', first ? nm(first) : '-'], ['오래 머문 꿈', longest ? `${nm(longest)} · ${dur(stay[longest])}` : '-'],
+      ['처음 들어간 꿈', first ? nm(first) : '-'], ['오래 머문 꿈', longest ? `${nm(longest)} ${dur(stay[longest])}` : '-'],
       ['많이 고른 감정', topE ? `${nm(topE)} ${cnt[topE]}개` : '-'], ['꿈의 날씨', S.weather ? S.weather.name : '-']];
     rows.forEach((r, i) => { if (!r) return; T(r[0], 27, 199 + i*15, 10.5, 700, '#9a9a9a'); T(r[1], 108, 199 + i*15, 10.5, 700, '#777'); });
     T('고른 기억', 27, 324, 11, 700, '#777');
@@ -621,7 +621,9 @@ function fillCard(e){
 
   // ── 꿈 세계: 넓은 하늘에 꿈마다 하나의 별자리 (지나온 감정이 별, 지나온 순서가 선) ──
   const WW = 4400, WH = 3000, cv = $('#wCv'), cx = cv.getContext('2d');
-  cv.width = 2660; cv.height = 1800;
+  let DPR = 1, KK = 1, VW = 1330, VH = 900;
+  const sizeCv = () => { DPR = Math.min(2, devicePixelRatio || 1); KK = Math.min(innerWidth/1330, innerHeight/900); VW = innerWidth/KK; VH = innerHeight/KK; cv.width = Math.round(innerWidth*DPR); cv.height = Math.round(innerHeight*DPR); };
+  sizeCv(); addEventListener('resize', sizeCv);
   const cam = { x: 0, y: 0, z: .72, tx: 0, ty: 0, tz: .72, vx: 0, vy: 0 };
   let placed = {}, imgs = {}, hover = null, openKey = null, run = false, sparks = [], myKeys = new Set(), lastNew = null;
   const rnd = seed => { let h = 2166136261; for (const ch of String(seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000)/100000; }; };
@@ -648,18 +650,20 @@ function fillCard(e){
     cam.x += (cam.tx - cam.x)*.12; cam.y += (cam.ty - cam.y)*.12; cam.z += (cam.tz - cam.z)*.12;
     if (!drag){ cam.tx += cam.vx; cam.ty += cam.vy; cam.vx *= .92; cam.vy *= .92; }
     cam.tx = Math.max(-WW/2, Math.min(WW/2, cam.tx)); cam.ty = Math.max(-WH/2, Math.min(WH/2, cam.ty));
-    const t = now/1000, x = cx; x.setTransform(2, 0, 0, 2, 0, 0); x.clearRect(0, 0, 1330, 900);
+    const t = now/1000, x = cx; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+    x.setTransform(KK*DPR, 0, 0, KK*DPR, (innerWidth/2 - 665*KK)*DPR, (innerHeight/2 - 450*KK)*DPR);
+    const L0 = 665 - VW/2, R0v = 665 + VW/2, T0 = 450 - VH/2, B0 = 450 + VH/2;
     // 아주 옅은 빛 번짐 (느린 시차)
     for (const g of glows){ const [sx, sy] = [(g.x - cam.x*.55)*cam.z*.8 + 665, (g.y - cam.y*.55)*cam.z*.8 + 450], rr = g.r*cam.z*.8;
-      if (sx < -rr || sx > 1330 + rr || sy < -rr || sy > 900 + rr) continue;
+      if (sx < L0 - rr || sx > R0v + rr || sy < T0 - rr || sy > B0 + rr) continue;
       const gr = x.createRadialGradient(sx, sy, 0, sx, sy, rr); gr.addColorStop(0, `rgba(${g.c},.28)`); gr.addColorStop(1, `rgba(${g.c},0)`); x.fillStyle = gr; x.fillRect(sx - rr, sy - rr, rr*2, rr*2); }
     // 반짝이는 먼지별
-    for (const s of dust){ const sx = (s.x - cam.x*.8)*cam.z + 665, sy = (s.y - cam.y*.8)*cam.z + 450; if (sx < -5 || sx > 1335 || sy < -5 || sy > 905) continue;
+    for (const s of dust){ const sx = (s.x - cam.x*.8)*cam.z + 665, sy = (s.y - cam.y*.8)*cam.z + 450; if (sx < L0 - 5 || sx > R0v + 5 || sy < T0 - 5 || sy > B0 + 5) continue;
       x.globalAlpha = .45 + .4*Math.sin(t*1.3 + s.p); x.fillStyle = s.c; x.beginPath(); x.arc(sx, sy, s.r, 0, 7); x.fill(); }
     x.globalAlpha = 1;
     // 별자리
     for (const d of W.dreams){
-      const p = placed[d.key]; if (!p) continue; const [sx, sy] = toScreen(p.x, p.y); if (sx < -260 || sx > 1590 || sy < -260 || sy > 1160) continue;
+      const p = placed[d.key]; if (!p) continue; const [sx, sy] = toScreen(p.x, p.y); if (sx < L0 - 300 || sx > R0v + 300 || sy < T0 - 300 || sy > B0 + 300) continue;
       const mine = myKeys.has(d.key) || d.uid === W.uid, hv = hover === d.key || openKey === d.key, z = cam.z;
       const ns = nodesOf(d).map(n => [sx + n.x*z, sy + n.y*z, n.col]);
       x.lineWidth = hv ? 1.6 : 1.1; x.strokeStyle = `rgba(152,125,141,${hv ? .75 : mine ? .55 : .35})`; x.setLineDash(mine ? [] : [3, 4]);
@@ -669,11 +673,11 @@ function fillCard(e){
         x.fillStyle = '#fff'; x.globalAlpha = .85; x.beginPath(); x.arc(nx, ny, rr*.35, 0, 7); x.fill(); x.globalAlpha = 1; });
       // 별자리 위에 걸린 간판
       const cxm = ns.length ? ns.reduce((a, n) => a + n[0], 0)/ns.length : sx, cym = ns.length ? Math.min(...ns.map(n => n[1])) : sy;
-      const si = img(signOf(d)); if (si){ const h = (hv ? 110 : 90)*Math.min(1.2, z + .15), w = si.width*h/si.height; x.globalAlpha = hv || mine ? 1 : .88; x.drawImage(si, cxm - w/2, cym - h - 26*z, w, h); x.globalAlpha = 1; }
+      const si = img(d.sign); if (si){ const h = (hv ? 110 : 90)*Math.min(1.2, z + .15), w = si.width*h/si.height; x.globalAlpha = hv || mine ? 1 : .88; x.drawImage(si, cxm - w/2, cym - h - 26*z, w, h); x.globalAlpha = 1; }
       // 이름
       const by = ns.length ? Math.max(...ns.map(n => n[1])) + 24 : sy + 24;
       x.textAlign = 'center'; x.textBaseline = 'top'; x.font = `900 ${hv ? 13 : 12}px "Noto Serif KR",serif`; x.fillStyle = mine ? '#987D8D' : 'rgba(152,125,141,.82)';
-      x.fillText(mine ? `${d.name} · 나의 꿈` : d.name, cxm, by);
+      x.fillText(mine ? `${d.name} (나의 꿈)` : d.name, cxm, by);
       const ns2 = (W.stars[d.key] || []).length; x.font = '700 11px "Noto Serif KR",serif'; x.fillStyle = '#B3A5AD'; x.fillText(`${d.date}${ns2 ? '  ☆' + ns2 : ''}`, cxm, by + 18);
       if (mine){ x.strokeStyle = `rgba(152,125,141,${.25 + .2*Math.sin(t*2)})`; x.lineWidth = 1; x.beginPath(); x.arc(cxm, (cym + by)/2, 200*z + 6*Math.sin(t*2), 0, 7); x.stroke(); }
     }
@@ -688,7 +692,7 @@ function fillCard(e){
   function hitTest(sx, sy){ let best = null, bd = 1e9;
     for (const d of W.dreams){ const p = placed[d.key]; if (!p) continue; const [px, py] = toScreen(p.x, p.y); const dd = Math.hypot(sx - px, sy - (py - 30*cam.z)); if (dd < 200*cam.z && dd < bd){ bd = dd; best = d.key; } }
     return best; }
-  const stageXY = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left)*1330/r.width, (e.clientY - r.top)*900/r.height]; };
+  const stageXY = e => [(e.clientX - innerWidth/2)/KK + 665, (e.clientY - innerHeight/2)/KK + 450];
   let drag = null, lastPres = 0;
   cv.addEventListener('pointerdown', e => { const [sx, sy] = stageXY(e); drag = { sx, sy, cx: cam.tx, cy: cam.ty, moved: false, lx: sx, ly: sy, t: performance.now() }; cv.setPointerCapture(e.pointerId); cam.vx = cam.vy = 0; });
   cv.addEventListener('pointermove', e => { const [sx, sy] = stageXY(e);
@@ -700,15 +704,15 @@ function fillCard(e){
   cv.addEventListener('wheel', e => { e.preventDefault(); cam.tz = Math.max(.5, Math.min(1.6, cam.tz*(e.deltaY > 0 ? .9 : 1.1))); hideGuide('#hint12b'); }, { passive: false });
   function tip(key){ const el = $('#wTip'); const d = W.dreams.find(q => q.key === key); if (!d || key === openKey){ el.classList.remove('on'); return; }
     const p = placed[key], [sx, sy] = toScreen(p.x, p.y); el.style.left = sx + 'px'; el.style.top = (sy - 130*cam.z) + 'px';
-    el.querySelector('b').textContent = d.name; el.querySelector('span').textContent = d.note ? `“${d.note}”` : '말없이 맡긴 꿈'; el.querySelector('em').textContent = (d.visits || []).map(emoName).filter(Boolean).join(' · ');
+    el.querySelector('b').textContent = d.name; el.querySelector('span').textContent = d.note ? `“${d.note}”` : '말없이 맡긴 꿈'; el.querySelector('em').textContent = (d.visits || []).map(emoName).filter(Boolean).join(', ');
     el.classList.add('on'); }
   function flyTo(key){ const p = placed[key]; if (!p) return; cam.tx = p.x + (openKey ? 190/cam.tz : 0); cam.ty = p.y - 20; }
 
   // ── 꿈 펼쳐 보기 (오른쪽 패널) ──
   function openPanel(key){
     const d = W.dreams.find(q => q.key === key); if (!d) return; openKey = key; Snd.paper(); $('#wTip').classList.remove('on');
-    $('#pSign').src = safeUrl(signOf(d)); $('#pWho').textContent = d.name;
-    $('#pDate').textContent = `${d.date} · 잠든 시각 ${d.slept} · 깨어난 시각 ${d.woke}${d.land ? ' · ' + d.land : ''}${d.weather ? ' · ' + d.weather : ''}`;
+    const own = safeUrl(d.sign); $('#pSignBox').hidden = !own; if (own) $('#pSign').src = own; $('#pWho').textContent = d.name;
+    $('#pDate').textContent = `${d.date}\n잠든 시각 ${d.slept}   깨어난 시각 ${d.woke}${d.land || d.weather ? '\n' + [d.land, d.weather].filter(Boolean).join(', ') : ''}`;
     $('#pNote').textContent = d.note ? `“${d.note}”` : '— 말없이 맡긴 꿈';
     const ps = $('#pSigns'); ps.innerHTML = '';
     (d.visits || []).forEach(id => { const u = id === 'mine' ? safeUrl(d.sign) : `assets/sg/${id}.png`; if (!u) return; const im = new Image(); im.src = u; im.alt = emoName(id); im.title = emoName(id); ps.appendChild(im); });
@@ -719,7 +723,7 @@ function fillCard(e){
   function paintPanel(){
     if (!openKey) return; const d = W.dreams.find(q => q.key === openKey); if (!d) return; const mine = d.uid === W.uid;
     const st = W.stars[openKey] || [], on = st.includes(W.uid);
-    $('#pStar').innerHTML = `${on ? '★' : '☆'} 별 달기 <b>${st.length}</b>`; $('#pStar').classList.toggle('on', on); $('#pStar').disabled = mine; $('#pStar').title = mine ? '나의 꿈에는 다른 여행자들이 별을 달아 줍니다' : '';
+    $('#pStar').innerHTML = `${on ? '별을 달았습니다' : '별 달기'} <b>${st.length}</b>`; $('#pStar').classList.toggle('on', on); $('#pStar').disabled = mine; $('#pStar').title = mine ? '나의 꿈에는 다른 여행자들이 별을 달아 줍니다' : '';
     $('#pSeen').textContent = `다녀간 여행자 ${W.seen[openKey] || 0}`;
     const rs = W.replies[openKey] || [], box = $('#pReplies'); box.innerHTML = '';
     if (!rs.length){ const p = document.createElement('p'); p.className = 'none'; p.textContent = '아직 답장이 없습니다'; box.appendChild(p); }
@@ -773,7 +777,7 @@ function fillCard(e){
 
   // ── 맡기기 ──
   let pending = null, keptKey = null;
-  function setMode(m){ $('#kWrite').classList.toggle('off', m !== 'write'); $('#kWorld').classList.toggle('off', m !== 'world'); }
+  function setMode(m){ $('#kWrite').classList.toggle('off', m !== 'write'); $('#kWorld').classList.toggle('off', m !== 'world'); cv.classList.toggle('off', m !== 'world'); }
   async function startWorld(focusKey){
     await W.ready; if (W.shared) subscribe(); else localState(); refresh();
     if (!run){ run = true; requestAnimationFrame(frame); }
@@ -792,7 +796,7 @@ function fillCard(e){
       const big = document.querySelector('#rec11'); rec.src = big.toDataURL('image/jpeg', .86);
       pending._rec = shrink(big, 320); pending._sign = S.hung ? shrink(S.hung, 220, 'image/png') : null;
       $('#kNote').value = ''; $('#kCount').textContent = '0 / 40';
-      $('#kInfo').innerHTML = `${esc(pending.name)} · 입장 번호 ${String(pending.no).padStart(4,'0')}<br>${pending.date} · 잠든 시각 ${pending.slept} · 깨어난 시각 ${pending.woke}<br>${ids.length ? '들어간 꿈 ' + ids.map(emoName).join(', ') : '들어간 꿈이 없습니다'}`;
+      $('#kInfo').innerHTML = `${esc(pending.name)}, 입장 번호 ${String(pending.no).padStart(4,'0')}<br>${pending.date}   잠든 시각 ${pending.slept}   깨어난 시각 ${pending.woke}<br>${ids.length ? '들어간 꿈 ' + ids.map(emoName).join(', ') : '들어간 꿈이 없습니다'}`;
       $('#hint12a').classList.remove('off'); setMode('write');
     }
     await fadeTo('s12', 'white', 600, 150);

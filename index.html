@@ -87,7 +87,7 @@ p{margin:0}
 @keyframes hover{0%,100%{translate:0 0}50%{translate:0 -6px}}
 
 .btn[disabled]{cursor:default}
-.guide{position:absolute;transform:translateX(-50%);white-space:nowrap;color:var(--mauve);font-size:13px;font-weight:600;animation:blink 1.8s ease-in-out infinite;transition:opacity .6s;pointer-events:none}
+.guide{position:absolute;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.7;color:var(--mauve);font-size:13px;font-weight:600;animation:blink 1.8s ease-in-out infinite;transition:opacity .6s;pointer-events:none}
 .guide.off{opacity:0!important;animation:none}
 @keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
 
@@ -112,7 +112,9 @@ p{margin:0}
 #hand.cam{transition:transform .12s linear}
 
 /* 02 초대장 */
-#s02{background:#fff}
+#s02{background:radial-gradient(ellipse 38% 55% at 18% 38%,rgba(255,236,214,.6),rgba(255,236,214,0) 100%),radial-gradient(ellipse 36% 50% at 82% 66%,rgba(240,208,228,.5),rgba(240,208,228,0) 100%),#fff}
+.glow2{-webkit-mask-image:radial-gradient(closest-side,#000 50%,transparent 100%);mask-image:radial-gradient(closest-side,#000 50%,transparent 100%)}
+#floor02{position:absolute;left:0;right:0;bottom:0;top:calc(50% + 99px*var(--k));background:url(assets/fig/floor02.png) center top/100% 100% no-repeat;pointer-events:none}
 .bub{position:absolute;will-change:transform}
 #env{left:499.4px;top:226.5px;width:337px;height:330px;cursor:pointer}
 #env>*{position:absolute}
@@ -304,7 +306,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #kLive{left:64px;top:136px;font-size:12px;font-weight:700;color:#A99AA2}
 #kWorld{left:0;top:0;width:1330px;height:900px;pointer-events:none;transition:opacity 1s ease}
 #kWorld>*{pointer-events:auto}
-#wCv{left:0;top:0;width:1330px;height:900px;cursor:grab;touch-action:none}
+#wCv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;transition:opacity 1s ease}
+#wCv.off{opacity:0;pointer-events:none}
 #wCv.drag{cursor:grabbing}
 #wCv.hov{cursor:pointer}
 #kWorld h4,#kCnt,#kLive,#hint12b{pointer-events:none!important;text-shadow:0 0 10px #fff,0 0 4px #fff}
@@ -318,12 +321,12 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #wPanel{left:880px;top:40px;width:410px;height:820px;background:rgba(255,252,253,.94);border:1px dashed #C9B6C0;box-shadow:0 12px 34px rgba(152,125,141,.18);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transform:translateX(30px);pointer-events:none!important;transition:opacity .45s ease,transform .45s ease}
 #wPanel.on{opacity:1;transform:none;pointer-events:auto!important}
-#pClose{left:356px;top:14px;width:38px;height:38px;border-radius:50%;box-shadow:none;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:600;font-size:15px;z-index:2}
+
 #pScroll{position:absolute;inset:0;overflow-y:auto;padding:30px 32px 26px;scrollbar-width:thin;scrollbar-color:#D9CBD2 transparent}
 #pSignBox{height:190px;display:flex;align-items:center;justify-content:center}
 #pSign{max-width:200px;max-height:190px;object-fit:contain}
 #pWho{margin-top:14px;text-align:center;font-size:18px;font-weight:900;color:var(--mauve)}
-#pDate{margin-top:4px;text-align:center;font-size:11px;font-weight:700;color:#A99AA2}
+#pDate{margin-top:6px;white-space:pre-line;line-height:1.7;text-align:center;font-size:11px;font-weight:700;color:#A99AA2}
 #pNote{margin:18px 0 6px;text-align:center;font-size:16px;font-weight:700;line-height:1.7;color:var(--mauve);white-space:normal}
 .plab{margin:22px 0 10px;font-size:12px;font-weight:900;color:var(--gray)}
 #pSigns{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center}
@@ -331,9 +334,16 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #pRec{width:120px;border:1px solid #EFE6EA;background:#fff;cursor:zoom-in;transition:translate .3s}
 #pRec:hover{translate:0 -3px}
 #pAct{margin-top:20px;display:flex;align-items:center;gap:16px}
-#pStar{height:36px;padding:0 16px;border:1px solid #E0D3DA;border-radius:18px;background:var(--paper);color:var(--mauve);font-size:13px;font-weight:700;transition:background .25s,color .25s}
-#pStar:hover,#pStar.on{background:var(--mauve);color:#fff;border-color:var(--mauve)}
-#pStar b{font-weight:900;margin-left:2px}
+
+
+#pStar b{font-weight:900;margin-left:4px}
+#pClose,#kClose,#pStar,#pSend{position:absolute;border:0;background:none;padding:0;font-size:13px;font-weight:900;color:var(--mauve);cursor:pointer;transition:opacity .25s}
+#pStar,#pSend{position:static}
+#pClose:hover,#kClose:hover,#pStar:hover,#pSend:hover{opacity:.6}
+#pStar.on{color:#7E6472}
+#pStar:disabled{cursor:default;opacity:.55}
+#pClose{right:22px;top:20px;z-index:2}
+#kClose{left:1240px;top:40px;font-size:15px}
 #pSeen{font-size:12px;font-weight:700;color:#A99AA2}
 #pReplies{display:flex;flex-direction:column;gap:9px}
 #pReplies p{font-size:13px;font-weight:600;line-height:1.6;color:var(--gray);white-space:normal}
@@ -342,8 +352,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #pWrite{margin-top:14px;display:flex;gap:8px}
 #pInput{flex:1;height:38px;border:0;border-bottom:1px dashed #C9B6C0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:var(--mauve);outline:0;padding:0 4px}
 #pInput::placeholder{color:#C5B9BF}
-#pSend{height:38px;padding:0 14px;border:1px solid #E0D3DA;background:var(--paper);color:var(--mauve);font-size:13px;font-weight:700}
-#pSend:hover{background:var(--mauve);color:#fff}
+
+
 #pNotice{margin-top:12px;font-size:11px;font-weight:700;line-height:1.7;color:#B3A5AD;white-space:normal}
 #kRec{left:835px;top:75px;width:431px;height:759px;background:#fff;box-shadow:0 10px 30px rgba(152,125,141,.15);transition:opacity .6s ease}
 #kRec.fly{transition:left 1.4s cubic-bezier(.6,0,.25,1),top 1.4s cubic-bezier(.6,0,.25,1),width 1.4s cubic-bezier(.6,0,.25,1),height 1.4s cubic-bezier(.6,0,.25,1),opacity 1.4s ease,filter 1.4s ease;filter:blur(2px) brightness(1.3)}
@@ -351,7 +361,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #kView{left:0;top:0;width:1330px;height:900px;background:rgba(255,252,253,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .45s ease}
 #kView.on{opacity:1}
 #kView>*{position:absolute}
-#kClose{left:1247px;top:33px;width:50px;height:50px;border-radius:50%;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:600;font-size:18px}
+
 #vRec{left:449.5px;top:60px;width:431px;height:759px;background:#fff;box-shadow:0 10px 30px rgba(152,125,141,.15)}
 #s11 h4{margin:0;font-size:20px;font-weight:700;color:var(--mauve)}
 #map11{left:61px;top:135px;width:710px;height:320px}
@@ -386,10 +396,10 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 
 <!-- 02 초대장 (피그마 '02 초대장 후') -->
 <section class="scene" id="s02" aria-label="초대장">
+  <div id="floor02" aria-hidden="true"></div>
   <div class="stage" id="st02">
-    <img class="a nopt" src="assets/fig/glow_peach.png" alt="" style="left:0;top:0;width:787px;height:823px">
-    <img class="a nopt" src="assets/fig/glow_pink.png" alt="" style="left:577px;top:166px;width:753px;height:734px">
-    <img class="a nopt" src="assets/fig/floor02.png" alt="" style="left:0;top:549px;width:1330px;height:351px">
+    <img class="a nopt glow2" src="assets/fig/glow_peach.png" alt="" style="left:0;top:0;width:787px;height:823px">
+    <img class="a nopt glow2" src="assets/fig/glow_pink.png" alt="" style="left:577px;top:166px;width:753px;height:734px">
     <div id="env" class="a" role="button" tabindex="0" aria-label="초대장 펼치기">
       <svg id="flapOpen" viewBox="0 0 337 133" width="337" height="133" aria-hidden="true"><path d="M1,132 L168.5,2 L336,132 Z" fill="#FBF6F8" stroke="#E2D6DC" stroke-width="1.2"/></svg>
       <div id="letter"><img src="assets/fig/card02_bg.png" alt="" width="288" height="151">
@@ -400,7 +410,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
       <img id="seal" src="assets/fig/seal.png" alt="" width="73" height="73">
     </div>
     <div id="bubs2"></div>
-    <div class="guide" id="hint2">초대장을 누르면 펼쳐집니다 · 드래그하면 주위를 둘러봅니다</div>
+    <div class="guide" id="hint2">초대장을 누르면 펼쳐집니다<br>드래그하면 주위를 둘러봅니다</div>
   </div>
   <div id="expand"></div>
 </section>
@@ -446,7 +456,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
   <div id="space"></div>
   <div class="stage">
     <p class="tc q" id="s05h">어떤 기억이 떠오르나요?</p>
-    <div class="guide" id="hint5">스크롤하면 안으로 걸어 들어갑니다 · 사진을 누르면 기억이 담깁니다</div>
+    <div class="guide" id="hint5">스크롤하면 안으로 걸어 들어갑니다<br>사진을 누르면 기억이 담깁니다</div>
     <div id="tray" class="a" aria-label="고른 기억"></div>
     <button class="btn" id="next5" disabled>다음</button>
     <div id="s06ui" hidden>
@@ -475,7 +485,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
       <button id="handBtn" class="a" type="button">카메라로 손 대기</button>
       <svg id="press" class="a" viewBox="0 0 134 134"><circle id="pressFill" cx="67" cy="67" r="61" fill="none" stroke="#987D8D" stroke-width="5" stroke-dasharray="383.3" stroke-dashoffset="383.3" transform="rotate(-90 67 67)"/><circle cx="67" cy="67" r="7" fill="#987D8D"/></svg>
     </div>
-    <div class="guide" id="hint7"><b>걷는 법</b>빈 곳을 누르거나 스페이스 · 위쪽 방향키를 누르면 다음 간판까지 걸어갑니다 · 아래쪽 방향키를 누르면 뒤로 물러납니다<br>아래 점을 누르면 그 간판으로 바로 가고, 간판을 누르면 가까이 다가갑니다</div>
+    <div class="guide" id="hint7"><b>걷는 법</b>화면을 누르면 다음 간판까지 걸어갑니다<br>간판을 누르면 가까이 다가갑니다</div>
     <div id="dots" class="a"></div>
     <button class="btn" id="wake">깨어나기</button>
     <button class="btn" id="back7">← 배경 다시 고르기</button>
@@ -561,6 +571,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 
 <!-- 12 꿈 보관소 (깨어난 뒤: 꿈을 한 줄로 적어 맡기고, 지금까지 맡긴 꿈을 다시 꺼내 봄) -->
 <section class="scene" id="s12" aria-label="꿈 보관소">
+  <canvas id="wCv"></canvas>
   <div class="stage">
     <img class="a nopt" src="assets/fig/glow03.png" alt="" style="left:95px;top:0;width:1140px;height:900px">
     <div id="kWrite" class="a">
@@ -571,22 +582,21 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
       <input id="kNote" class="field" maxlength="40" placeholder="예) 따뜻한 바다에서 오래 머물렀다" autocomplete="off">
       <span id="kCount" class="t">0 / 40</span>
       <p class="t" id="kInfo"></p>
-      <div class="guide" id="hint12a">한 줄을 적고 '보관하기'를 누릅니다 · 비워 두어도 괜찮습니다</div>
+      <div class="guide" id="hint12a">한 줄을 적고 보관하기를 누릅니다<br>비워 두어도 괜찮습니다</div>
       <button class="btn" id="kSave">보관하기</button>
       <button class="btn" id="kBack">← 여정표로</button>
     </div>
     <div id="kWorld" class="a">
-      <canvas id="wCv" class="a"></canvas>
       <h4 class="t" style="left:64px;top:75px">꿈 보관소</h4>
       <p class="t" id="kCnt"></p>
       <p class="t" id="kLive"></p>
       <div id="wTip" class="a"><b></b><span></span><em></em></div>
-      <div class="guide" id="hint12b">끌어서 꿈 세계를 둘러봅니다 · 별자리를 누르면 그 꿈이 펼쳐집니다</div>
+      <div class="guide" id="hint12b">끌어서 꿈 세계를 둘러봅니다<br>별자리를 누르면 그 꿈이 펼쳐집니다</div>
       <button class="btn" id="kAgain">다시 잠들기</button>
       <button class="btn" id="kBack2">← 여정표로</button>
       <button class="btn" id="kMine">나의 꿈으로</button>
       <aside id="wPanel" class="a" aria-label="맡겨진 꿈">
-        <button class="btn" id="pClose" aria-label="닫기">X</button>
+        <button id="pClose" type="button">닫기</button>
         <div id="pScroll">
           <div id="pSignBox"><img id="pSign" alt=""></div>
           <p id="pWho"></p>
@@ -596,7 +606,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
           <div id="pSigns"></div>
           <p class="plab">여정표</p>
           <img id="pRec" alt="여정표 크게 보기">
-          <div id="pAct"><button id="pStar" type="button">☆ 별 달기 <b>0</b></button><span id="pSeen">다녀간 여행자 0</span></div>
+          <div id="pAct"><button id="pStar" type="button">별 달기 <b>0</b></button><span id="pSeen">다녀간 여행자 0</span></div>
           <p class="plab">답장</p>
           <div id="pReplies"></div>
           <div id="pWrite"><input id="pInput" maxlength="60" placeholder="이 꿈에 한 줄 답장을 남깁니다" autocomplete="off"><button id="pSend" type="button">보내기</button></div>
@@ -606,7 +616,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
     </div>
     <img id="kRec" class="a" alt="오늘의 꿈 여정표">
     <div id="kView" class="a" hidden role="dialog" aria-label="여정표 크게 보기">
-      <button class="btn" id="kClose" aria-label="닫기">X</button>
+      <button id="kClose" type="button">닫기</button>
       <img id="vRec" class="a" alt="여정표">
     </div>
   </div>
