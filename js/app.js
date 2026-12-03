@@ -32,7 +32,7 @@ async function entryNumber(){
   if (S.no) return S.no;
   // 1) 모든 여행자가 함께 세는 입장 번호 (사이트 어디서 들어오든 같은 줄)
   try {
-    const r = await Promise.race([fetch('https://countapi.mileshilliard.com/api/v1/hit/mongpyo-nbhb-entry-20261203', { cache: 'no-store' }), wait(3500).then(() => null)]);
+    const r = await Promise.race([fetch('https://countapi.mileshilliard.com/api/v1/hit/mongpyo-nbhb-entry-20261203b', { cache: 'no-store' }), wait(3500).then(() => null)]);
     if (r && r.ok){ const j = await r.json(); const n = parseInt(j && j.value, 10); if (n > 0){ S.no = n; return n; } }
   } catch(e) {}
   // 2) 함께 쓰는 저장소
@@ -46,7 +46,7 @@ async function entryNumber(){
     }
   } catch(e) {}
   // 3) 이 기기 안에서만
-  let n = 1; try { n = (+localStorage.getItem('mp_no2') || 0) + 1; localStorage.setItem('mp_no2', n); } catch(e) {}
+  let n = 1; try { n = (+localStorage.getItem('mp_no3') || 0) + 1; localStorage.setItem('mp_no3', n); } catch(e) {}
   S.no = n; return n;
 }
 const noText = n => String(n).padStart(4,'0');
@@ -580,7 +580,7 @@ function fillCard(e){
 //   저장소가 없는 곳에서는 이 기기 안에만 보관됨
 {
   const LKEY = 'mp_archive2';
-  try { ['mp_archive', 'mp_stars', 'mp_seen', 'mp_replies', 'mp_no'].forEach(k => localStorage.removeItem(k)); } catch(e) {}
+  try { ['mp_archive', 'mp_stars', 'mp_seen', 'mp_replies', 'mp_no', 'mp_no2'].forEach(k => localStorage.removeItem(k)); } catch(e) {}
   const ymd = d => `${d.getFullYear()}.${pad2(d.getMonth()+1)}.${pad2(d.getDate())}`, hm = d => `${pad2(d.getHours())} : ${pad2(d.getMinutes())}`;
   const emoName = id => id === 'mine' ? '내가 만든 간판' : (MP.emo(id) || {}).name || '';
   const emoCol = id => id === 'mine' ? '#987D8D' : ((MP.emo(id) || {}).col || ['#987D8D'])[0];
@@ -660,9 +660,9 @@ function fillCard(e){
   function cover(x, im, X, Y, W2, H2, ox, oy){ const k = Math.max(W2/im.width, H2/im.height)*1.15, sw = W2/k, sh = H2/k; x.drawImage(im, ox*(im.width - sw), oy*(im.height - sh), sw, sh, X, Y, W2, H2); }
   // 실사 가게 사진 (1100 기준 좌표: 땅선 g, 간판판 f, 진열창 w, 문 dr)
   const SHOPS = [
-    { src: 'assets/alley/dream1.jpg', g: 698, f: [0, 0, 1100, 164], w: [95, 187, 777, 677], dr: [795, 184, 1009, 682], dark: false, strip: [14, 207, 75, 657] },
-    { src: 'assets/alley/dream2.jpg', g: 703, f: [0, 0, 1100, 170], w: [372, 207, 982, 611], dr: [123, 207, 355, 696], dark: false, strip: [1004, 192, 1078, 688] },
-    { src: 'assets/alley/dream3.jpg', g: 676, f: [0, 0, 1100, 152], w: [127, 201, 805, 618], dr: [813, 201, 981, 669], dark: true, strip: [22, 169, 87, 661] },
+    { src: 'assets/alley/dream1.jpg', g: 670, f: [28, 20, 1070, 165], w: [90, 235, 765, 645], dr: [775, 235, 1010, 660], dark: false, strip: [1025, 240, 1098, 640] },
+    { src: 'assets/alley/dream2.jpg', g: 680, f: [28, 32, 1072, 175], w: [383, 205, 952, 600], dr: [148, 205, 362, 650], dark: false, strip: [975, 195, 1055, 470] },
+    { src: 'assets/alley/dream3.jpg', g: 640, f: [8, 42, 1092, 170], w: [110, 190, 822, 612], dr: [838, 190, 995, 620], dark: true, strip: [0, 0, 1100, 40] },
   ];
   const shopOf = (d, i) => SHOPS[d ? Math.floor(rnd(d.key + 's')()*SHOPS.length) : ((i % 3) + 3) % 3];
   // 가게 높이: 들어간 꿈 간판이 많을수록 벽이 위로 높아짐
