@@ -272,6 +272,71 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #hint10{left:377px;top:418px}
 /* 11 깨어나기 · 꿈 여정표 */
 #s11{background:#fff}
+#keep11{left:493px;top:783px;width:183px}
+#hint11a{left:414px;top:736px}
+#hint11b{left:369.5px;top:850px}
+#msg11{left:369.5px!important;top:850px!important}
+/* 안내 */
+#hint4{left:345.5px;top:728px}
+#nearSub{left:634.5px;top:416px;font-size:13px;font-weight:700;color:var(--mauve);opacity:.75;pointer-events:none}
+#howto{left:665px;top:772px;transform:translate(-50%,8px);padding:14px 26px 13px;background:rgba(255,252,253,.86);border:1px solid #E6DCE1;border-radius:30px;box-shadow:0 6px 18px rgba(152,125,141,.16);
+  text-align:center;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .7s ease,transform .7s ease;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#howto.on{opacity:1;transform:translate(-50%,0)}
+#howto b{display:block;font-size:16px;font-weight:900;color:var(--mauve)}
+#howto span{display:block;margin-top:5px;font-size:12px;font-weight:600;color:#8d8288}
+/* 12 꿈 보관소 */
+#s12{background:#fff}
+#s12 h4{margin:0;font-size:20px;font-weight:700;color:var(--mauve)}
+#s12 .lab{font-size:12px;font-weight:900;color:var(--gray)}
+#kWrite,#kShelf{left:0;top:0;width:1330px;height:900px;pointer-events:none;transition:opacity .8s ease}
+#kWrite>*,#kShelf>*{pointer-events:auto}
+#s12 .off{opacity:0;pointer-events:none!important}
+#s12 .off>*{pointer-events:none!important}
+#kIntro{left:64px;top:128px;font-size:15px;font-weight:600;line-height:2;color:var(--gray)}
+#kNote{left:63px;top:333px;width:565px;height:54px;padding-left:16px}
+#kNote::placeholder{color:#C5B9BF;font-weight:600}
+#kCount{left:560px;top:398px;font-size:11px;font-weight:700;color:#B3A5AD}
+#kInfo{left:64px;top:450px;font-size:12px;font-weight:700;line-height:1.9;color:#A99AA2}
+#hint12a{left:345.5px;top:735px}
+#hint12b{left:665px;top:735px}
+#kSave{left:63px;top:783px;width:183px}
+#kBack,#kBack2{left:278px;top:783px;width:183px}
+#kAgain{left:63px;top:783px;width:183px}
+#kCnt{left:64px;top:112px;font-size:13px;font-weight:700;color:var(--mauve);opacity:.85}
+#kRow{left:64px;top:160px;width:1202px;height:560px;display:flex;gap:34px;align-items:flex-start;padding:22px 14px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;--fl:0px;--fr:0px;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
+#kRow::-webkit-scrollbar{display:none}
+#kRow.fl{--fl:80px}#kRow.fr{--fr:80px}
+#kRow.drag{cursor:grabbing}
+.kc{flex:none;width:200px;opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s cubic-bezier(.3,1.3,.5,1)}
+.kc.on{opacity:1;transform:none}
+.kc .kp{position:relative;width:200px;height:352px;background:var(--paper);border:1px dashed #C9B6C0;box-shadow:0 6px 14px rgba(152,125,141,.12);transition:translate .35s ease,box-shadow .35s ease;cursor:pointer}
+.kc .kp img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;pointer-events:none}
+.kc:not(.empty) .kp:hover{translate:0 -8px;box-shadow:0 14px 24px rgba(152,125,141,.25)}
+.kc .kd{margin:14px 0 0;font-size:14px;font-weight:900;color:var(--mauve)}
+.kc .kdots{margin-top:7px;height:9px;display:flex;gap:5px}
+.kc .kdots i{width:9px;height:9px;border-radius:50%}
+.kc .kn{margin-top:9px;font-size:12px;font-weight:600;line-height:1.6;color:var(--gray);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.kc.empty .kp{background:transparent;border-color:#E3D8DE;box-shadow:none;cursor:default;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#C5B9BF}
+.kc.new .kp img{opacity:0;transition:opacity .4s}
+.kc.new.landed .kp img{opacity:1}
+#kRec{left:835px;top:75px;width:431px;height:759px;background:#fff;box-shadow:0 10px 30px rgba(152,125,141,.15);transition:opacity .6s ease}
+#kRec.fly{transition:left 1.3s cubic-bezier(.6,0,.25,1),top 1.3s cubic-bezier(.6,0,.25,1),width 1.3s cubic-bezier(.6,0,.25,1),height 1.3s cubic-bezier(.6,0,.25,1),opacity .4s ease,box-shadow 1.3s ease;box-shadow:0 4px 10px rgba(152,125,141,.1)}
+#kRec.gone{opacity:0;pointer-events:none}
+#kSeal{width:58px;height:58px;opacity:0;transform:scale(1.8) rotate(-18deg);pointer-events:none}
+#kSeal.on{opacity:1;transform:none;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+#kView{left:0;top:0;width:1330px;height:900px;background:rgba(255,252,253,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .45s ease}
+#kView.on{opacity:1}
+#kView>*{position:absolute}
+#kClose{left:1247px;top:33px;width:50px;height:50px;border-radius:50%;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:600;font-size:18px}
+#vDate{left:64px;top:96px;font-size:30px;font-weight:900;color:var(--mauve)}
+#vWho{left:64px;top:150px;font-size:13px;font-weight:700;color:var(--gray)}
+#vNote{left:64px;top:262px;width:690px;white-space:normal;font-size:20px;font-weight:700;line-height:1.7;color:var(--mauve)}
+#vEmo{left:64px;top:402px;width:690px;display:flex;flex-wrap:wrap;gap:10px}
+#vEmo span{display:flex;align-items:center;gap:8px;padding:8px 15px;border:1px solid #E6DCE1;border-radius:20px;background:var(--paper);font-size:13px;font-weight:700;color:var(--gray)}
+#vEmo i{width:10px;height:10px;border-radius:50%}
+#vLand{left:64px;top:552px;font-size:15px;font-weight:700;color:var(--gray)}
+#vRec{left:835px;top:75px;width:431px;height:759px;background:#fff;box-shadow:0 10px 30px rgba(152,125,141,.15)}
 #s11 h4{margin:0;font-size:20px;font-weight:700;color:var(--mauve)}
 #map11{left:61px;top:135px;width:710px;height:320px}
 #signs11{left:64px;top:557px;width:700px;height:170px;display:flex;gap:24px;align-items:center;overflow-x:auto;overflow-y:hidden;padding:0 14px;box-sizing:border-box;scrollbar-width:none;cursor:grab;--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
@@ -354,6 +419,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
         <span class="t" id="dest">꿈의 세계</span>
         <button id="enter" class="a" type="button">입장하기</button>
         <img id="stamp" class="a" src="assets/fig/stamp.png" alt="">
+        <div class="guide" id="hint4">이름을 적고 동그란 '입장하기'를 눌러 주세요 · 비워 두어도 괜찮아요</div>
       </article>
     </div>
   </div>
@@ -387,6 +453,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
         <div id="emptySign" hidden><span class="o" style="left:0;top:0;width:628px;height:628px;background:var(--paper)"></span><span class="o" style="left:32px;top:32px;width:564px;height:564px"></span></div>
       </div>
       <p id="nearMsg" class="tc">손을 대면 이 간판이 당신의 마음을 읽습니다</p>
+      <p id="nearSub" class="tc">간판 바깥을 누르면 거리로 돌아가요</p>
       <svg id="hand" class="a" viewBox="0 0 76 92" aria-hidden="true"><g fill="#FFFCFD" fill-opacity=".62">
         <rect x="16" y="8" width="11" height="44" rx="5.5"/><rect x="28.5" y="2" width="11" height="48" rx="5.5"/><rect x="41" y="5" width="11" height="46" rx="5.5"/><rect x="53.5" y="14" width="10" height="38" rx="5"/>
         <rect x="2" y="40" width="11" height="32" rx="5.5" transform="rotate(-32 7.5 56)"/><path d="M14 40 H64 V62 C64 80 54 90 39 90 C24 90 14 80 14 64 Z"/></g></svg>
@@ -407,6 +474,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
   <iframe id="p5frame" title="감정 인터랙션" hidden></iframe>
   <div class="stage">
     <button class="btn" id="exit8">이 꿈에서 나가기</button>
+    <div id="howto" class="a" aria-live="polite"><b id="howT"></b><span id="howS"></span></div>
     <button class="btn" id="qbtn" aria-label="감정 설명 보기">?</button>
     <aside id="card" class="a" aria-label="감정 설명 카드">
       <button class="btn" id="close9" aria-label="닫기">X</button>
@@ -469,7 +537,51 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
     <p id="wx11" class="a"></p>
     <button class="btn" id="save11">여정표 저장</button>
     <button class="btn" id="again">다시 잠들기</button>
+    <button class="btn" id="keep11">꿈 보관소로</button>
+    <div class="guide off" id="hint11a">← 옆으로 넘겨 더 볼 수 있어요 →</div>
+    <div class="guide off" id="hint11b">여정표를 저장하거나, 꿈 보관소에 맡겨 보세요</div>
     <span class="tc" id="msg11"></span>
+  </div>
+</section>
+
+<!-- 12 꿈 보관소 (깨어난 뒤: 꿈을 한 줄로 적어 맡기고, 지금까지 맡긴 꿈을 다시 꺼내 봄) -->
+<section class="scene" id="s12" aria-label="꿈 보관소">
+  <div class="stage">
+    <img class="a nopt" src="assets/fig/glow03.png" alt="" style="left:95px;top:0;width:1140px;height:900px">
+    <div id="kWrite" class="a">
+      <h4 class="t" style="left:64px;top:75px">꿈 보관소</h4>
+      <p class="t" id="kIntro">깨어나면 꿈은 금세 흐려져요.<br>오늘 밤의 꿈을 한 줄로 적어 보관소에 맡겨 두세요.<br>맡긴 꿈은 이 기기의 보관소에 남아, 다음에 잠들 때 다시 꺼내 볼 수 있어요.</p>
+      <label class="t lab" for="kNote" style="left:64px;top:300px">꿈 한 줄</label>
+      <img class="a nopt" src="assets/fig/field_name.png" alt="" style="left:62.5px;top:332.5px;width:567px;height:55px">
+      <input id="kNote" class="field" maxlength="40" placeholder="예) 따뜻한 바다에서 오래 머물렀다" autocomplete="off">
+      <span id="kCount" class="t">0 / 40</span>
+      <p class="t" id="kInfo"></p>
+      <div class="guide" id="hint12a">한 줄을 적고 '보관하기'를 눌러 주세요 · 비워 두어도 괜찮아요</div>
+      <button class="btn" id="kSave">보관하기</button>
+      <button class="btn" id="kBack">← 여정표로</button>
+    </div>
+    <div id="kShelf" class="a">
+      <h4 class="t" style="left:64px;top:75px">꿈 보관소</h4>
+      <p class="t" id="kCnt"></p>
+      <div id="kRow" class="a"></div>
+      <div class="guide" id="hint12b">카드를 누르면 그날의 여정표를 다시 볼 수 있어요 · 옆으로 넘겨 보세요</div>
+      <button class="btn" id="kAgain">다시 잠들기</button>
+      <button class="btn" id="kBack2">← 여정표로</button>
+    </div>
+    <img id="kRec" class="a" alt="오늘의 꿈 여정표">
+    <img id="kSeal" class="a" src="assets/fig/seal.png" alt="">
+    <div id="kView" class="a" hidden role="dialog" aria-label="맡긴 꿈 다시 보기">
+      <button class="btn" id="kClose" aria-label="닫기">X</button>
+      <p class="t" id="vDate"></p>
+      <p class="t" id="vWho"></p>
+      <span class="t lab" style="left:64px;top:230px">꿈 한 줄</span>
+      <p class="t" id="vNote"></p>
+      <span class="t lab" style="left:64px;top:370px">들어간 꿈</span>
+      <div id="vEmo" class="a"></div>
+      <span class="t lab" style="left:64px;top:520px">배경 · 꿈의 날씨</span>
+      <p class="t" id="vLand"></p>
+      <img id="vRec" class="a" alt="그날의 꿈 여정표">
+    </div>
   </div>
 </section>
 

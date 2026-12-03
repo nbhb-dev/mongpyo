@@ -361,9 +361,40 @@ async function enter08(s){
   if (DREAM_BGM) Snd.bgm(e.id);
   const P5 = { seollem: true, oeroum: true, huimang: true, bunno: true, geurium: true, jeulgeoum: true, pyeonan: true, buran: true };
   if (P5[e.id]){ frame.src = `p5/${e.id}/index.html`; frame.hidden = false; }
+  showHow(e.id, 1400);
 }
-$('#exit8').addEventListener('click', async () => { Snd.bgmStop(); if (S.in08){ S.stay = S.stay || {}; S.stay[S.in08.id] = (S.stay[S.in08.id] || 0) + Date.now() - S.in08.at; S.in08 = null; } closeCard(); frame.hidden = true; frame.removeAttribute('src'); await backToStreet(); });
-$('#qbtn').addEventListener('click', () => $('#card').classList.add('on'));
+// ── 꿈 속 안내: 감정마다 무엇을 해 보면 되는지 — 해 보면(또는 잠시 뒤) 사라짐, '?'를 누르면 다시 보임
+const HOW = {
+  seollem:   ['커서를 천천히 움직여 보세요', '지나가는 자리마다 설렘이 살며시 비켜나고, 반짝이는 꼬리가 따라와요', 'move'],
+  oeroum:    ['별에 커서를 가까이 가져가 보세요', '가장 가까운 별 하나만 또렷해지지만 자꾸 멀어져요 · 끝까지 따라가 닿아 보세요', 'move'],
+  huimang:   ['화면을 길게 꾹 눌러 보세요', '누르는 만큼 빛이 끝없이 자라고, 손을 떼면 위로 떠올라요', 'press'],
+  bunno:     ['조각을 잡아당겼다가 놓아 보세요', '화면을 마구 휘저을수록 분노가 달아올라요', 'press'],
+  geurium:   ['커서를 한 자리에 가만히 두고 기다려 보세요', '흩어진 기억이 천천히 모여 또렷해져요 · 지나간 자리엔 잔상이 남아요', 'wait'],
+  jeulgeoum: ['아무 곳이나 눌러 보세요', '팡! 하고 터져요 · 연달아 누르면 점점 더 크게', 'press'],
+  pyeonan:   ['커서로 방울을 살랑살랑 쓰다듬어 보세요', '쓰다듬은 방울은 힘을 빼고 아주 천천히 아래로 가라앉아요', 'move'],
+  buran:     ['화면을 길게 꾹 눌러 보세요', '누르고 있는 동안 금이 번져요 · 손을 떼면 천천히 아물어요', 'press']
+};
+let howTimer = 0, howOff = null;
+function hideHow(){ $('#howto').classList.remove('on'); clearTimeout(howTimer); if (howOff){ howOff(); howOff = null; } }
+function showHow(id, delay = 0){
+  const h = HOW[id]; hideHow(); if (!h) return;
+  $('#howT').textContent = h[0]; $('#howS').textContent = h[1];
+  howTimer = setTimeout(() => {
+    $('#howto').classList.add('on'); const t0 = Date.now();
+    howTimer = setTimeout(hideHow, h[2] === 'wait' ? 11000 : 14000);
+    // 해 보면 사라짐 (최소 3.5초는 보여 줌)
+    const hook = () => { let w; try { w = frame.contentWindow; } catch(e) { return; } if (!w) return;
+      let dist = 0, lx = null, ly = null;
+      const done = () => { const left = Math.max(0, 3500 - (Date.now() - t0)); clearTimeout(howTimer); howTimer = setTimeout(hideHow, left + 1200); off(); };
+      const down = () => { if (h[2] === 'press') done(); };
+      const mv = e => { if (lx != null) dist += Math.hypot(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; if (h[2] === 'move' && dist > 500) done(); };
+      const off = () => { try { w.removeEventListener('pointerdown', down); w.removeEventListener('pointermove', mv); } catch(e) {} };
+      w.addEventListener('pointerdown', down); w.addEventListener('pointermove', mv); howOff = off; };
+    if (!frame.hidden) hook();
+  }, delay);
+}
+$('#exit8').addEventListener('click', async () => { Snd.bgmStop(); hideHow(); if (S.in08){ S.stay = S.stay || {}; S.stay[S.in08.id] = (S.stay[S.in08.id] || 0) + Date.now() - S.in08.at; S.in08 = null; } closeCard(); frame.hidden = true; frame.removeAttribute('src'); await backToStreet(); });
+$('#qbtn').addEventListener('click', () => { $('#card').classList.add('on'); if (S.in08) showHow(S.in08.id); });
 const closeCard = () => $('#card').classList.remove('on');
 $('#close9').addEventListener('click', closeCard);
 window.addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
@@ -450,6 +481,7 @@ function fillCard(e){
       const el = new Image(); el.src = im.toDataURL(); el.style.height = (im.height*k) + 'px'; el.style.width = (im.width*k) + 'px'; row.appendChild(el); });
     if (!row.children.length) row.innerHTML = '<span class="empty11">아직 들어간 꿈 간판이 없어요</span>';
     row.scrollLeft = 0; requestAnimationFrame(fade11);
+    $('#hint11a').classList.add('off'); $('#hint11b').classList.add('off');
     $('#wx11').textContent = S.weather ? `오늘 꿈의 날씨 · ${S.weather.name}` : '';
     drawReceipt(ids11);
     $('#stamp11').classList.remove('on');
@@ -465,14 +497,16 @@ function fillCard(e){
       const k = Math.floor(p); while (shown < k && shown < imgs.length - 1){ shown++; imgs[shown].classList.add('on'); Snd.step && Snd.step(); follow11(imgs[shown]); }
       if (p < n - 1 + .999 && ids11.length > 1) anim11 = requestAnimationFrame(step);
       else { imgs.forEach(i => i.classList.add('on')); gc.clearRect(0,0,710,320); grid(gc, 3, 3, 701.8, 306.1, 5.88, ids11, true);
-        setTimeout(() => { $('#stamp11').classList.add('on'); Snd.stamp(); stamped = true; drawReceipt(ids11); }, 500); } };
+        setTimeout(() => { $('#stamp11').classList.add('on'); Snd.stamp(); stamped = true; drawReceipt(ids11);
+          if (row11.scrollWidth > row11.clientWidth + 4) $('#hint11a').classList.remove('off');
+          setTimeout(() => $('#hint11b').classList.remove('off'), 900); }, 500); } };
     anim11 = requestAnimationFrame(step);
   }
   // 들어간 꿈 간판: 넘치면 양 끝이 부드럽게 흐려지고, 옆으로 넘겨 볼 수 있음 (휠 · 끌기)
   const row11 = $('#signs11');
   function fade11(){ const r = row11, max = r.scrollWidth - r.clientWidth; r.classList.toggle('fl', r.scrollLeft > 2); r.classList.toggle('fr', max - r.scrollLeft > 2); }
   function follow11(el){ const r = row11, R = el.offsetLeft + el.offsetWidth - r.clientWidth + 40; if (R > r.scrollLeft) r.scrollTo({ left: R, behavior: 'smooth' }); }
-  row11.addEventListener('scroll', fade11, { passive: true });
+  row11.addEventListener('scroll', () => { fade11(); if (row11.classList.contains('fl')) hideGuide('#hint11a'); }, { passive: true });
   addEventListener('resize', fade11);
   row11.addEventListener('wheel', e => { if (row11.scrollWidth <= row11.clientWidth) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; e.preventDefault(); row11.scrollLeft += d; }, { passive: false });
   { let dx = null, sl = 0; row11.addEventListener('pointerdown', e => { if (row11.scrollWidth <= row11.clientWidth) return; dx = e.clientX; sl = row11.scrollLeft; row11.classList.add('drag'); row11.setPointerCapture(e.pointerId); e.preventDefault(); });
@@ -515,7 +549,7 @@ function fillCard(e){
     grid(x, 30, 570, 365, 157.5, 2.9, ids, false);
   }
   $('#save11').addEventListener('click', async () => {
-    const msg = $('#msg11');
+    const msg = $('#msg11'); hideGuide('#hint11b');
     try { const dl = dlP ? await Promise.race([dlP, new Promise(r => setTimeout(() => r(null), 1500))]) : null;
       if (!dl){ const blob = await new Promise(r => (typeof Gen !== 'undefined' && msg.id === 'msg10' ? Gen.snapshot(1400) : document.querySelector('#rec11')).toBlob(r, 'image/png'));
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = msg.id === 'msg10' ? '몽표_나의간판.png' : '몽표_꿈여정표.png'; document.body.appendChild(a); a.click(); a.remove(); msg.textContent = '저장했어요.'; return; }
@@ -523,6 +557,110 @@ function fillCard(e){
       await dl.save({ filename: '몽표_꿈여정표.png', data: blob }); msg.textContent = '저장했어요.';
     } catch(e){ msg.textContent = '저장하지 않았어요.'; }
   });
+}
+
+// ═════ 12 꿈 보관소: 꿈을 한 줄로 적어 맡기고, 지금까지 맡긴 꿈을 다시 꺼내 봄 (이 기기에 저장) ═════
+{
+  const KEY = 'mp_archive', MAXN = 40;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e) { return []; } };
+  const store = list => { for (let i = 0; i < 12; i++){ try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
+      catch(e){ const old = [...list].reverse().find(r => r.rec); if (!old) break; old.rec = ''; } }   // 자리가 모자라면 오래된 여정표 그림부터 덜어 냄
+    return false; };
+  const ymd = d => `${d.getFullYear()}.${pad2(d.getMonth()+1)}.${pad2(d.getDate())}`, hm = d => `${pad2(d.getHours())} : ${pad2(d.getMinutes())}`;
+  const emoName = id => id === 'mine' ? '내가 만든 간판' : (MP.emo(id) || {}).name || id;
+  const emoCol = id => id === 'mine' ? '#987D8D' : ((MP.emo(id) || {}).col || ['#987D8D'])[0];
+  let pending = null, keptId = null;
+
+  function snapshot(){
+    const c = document.querySelector('#rec11'), t = document.createElement('canvas'); t.width = 431*1.5; t.height = 759*1.5;
+    const x = t.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, t.width, t.height); x.drawImage(c, 0, 0, t.width, t.height);
+    return t.toDataURL('image/jpeg', .86);
+  }
+  function card(r, isNew){
+    const el = document.createElement('div'); el.className = 'kc' + (isNew ? ' new' : '');
+    el.innerHTML = `<div class="kp"><img alt=""></div><p class="kd"></p><div class="kdots"></div><p class="kn"></p>`;
+    if (r.rec) el.querySelector('img').src = r.rec;
+    el.querySelector('.kd').textContent = r.date;
+    el.querySelector('.kdots').innerHTML = r.visits.slice(0, 12).map(id => `<i style="background:${emoCol(id)}"></i>`).join('');
+    el.querySelector('.kn').textContent = r.note || '— 말없이 맡긴 꿈';
+    el.querySelector('.kp').addEventListener('click', () => { if (!kRow.moved) openView(r); });
+    return el;
+  }
+  const kRow = $('#kRow');
+  function fadeK(){ const max = kRow.scrollWidth - kRow.clientWidth; kRow.classList.toggle('fl', kRow.scrollLeft > 2); kRow.classList.toggle('fr', max - kRow.scrollLeft > 2); }
+  kRow.addEventListener('scroll', () => { fadeK(); hideGuide('#hint12b'); }, { passive: true });
+  kRow.addEventListener('wheel', e => { if (kRow.scrollWidth <= kRow.clientWidth) return; e.preventDefault(); kRow.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; }, { passive: false });
+  { let dx = null, sl = 0; kRow.addEventListener('pointerdown', e => { kRow.moved = false; if (kRow.scrollWidth <= kRow.clientWidth) return; dx = e.clientX; sl = kRow.scrollLeft; });
+    kRow.addEventListener('pointermove', e => { if (dx == null) return; const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1;
+      if (Math.abs(e.clientX - dx) > 6){ kRow.moved = true; kRow.classList.add('drag'); } if (kRow.moved) kRow.scrollLeft = sl - (e.clientX - dx)/k; });
+    const up = () => { dx = null; kRow.classList.remove('drag'); setTimeout(() => kRow.moved = false, 0); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); }
+
+  function renderShelf(list, newId){
+    kRow.innerHTML = ''; kRow.scrollLeft = 0;
+    list.forEach(r => kRow.appendChild(card(r, r.id === newId)));
+    const empties = Math.max(0, 4 - list.length);
+    for (let i = 0; i < empties; i++){ const e = document.createElement('div'); e.className = 'kc empty'; e.innerHTML = '<div class="kp">다음 꿈을 기다려요</div>'; kRow.appendChild(e); }
+    $('#kCnt').textContent = list.length ? `지금까지 맡긴 꿈 ${list.length}개 · 이 기기에 보관돼요` : '아직 맡긴 꿈이 없어요';
+    [...kRow.children].forEach((c, i) => setTimeout(() => c.classList.add('on'), 120 + i*90));
+    requestAnimationFrame(fadeK);
+  }
+  function setMode(m){ $('#kWrite').classList.toggle('off', m !== 'write'); $('#kShelf').classList.toggle('off', m !== 'shelf'); }
+
+  async function openKeep(){
+    $('#kView').hidden = true; $('#kSeal').classList.remove('on');
+    const rec = $('#kRec'); rec.className = 'a'; rec.removeAttribute('style');
+    if (keptId){ renderShelf(load(), null); rec.classList.add('gone'); setMode('shelf'); }
+    else {
+      const now = new Date(), slept = S.slept || now;
+      pending = { id: Date.now(), no: S.no || 0, name: S.name || '이름 없는 여행자', date: ymd(slept), slept: hm(slept), woke: hm(now),
+        land: (MP.LANDS.find(l => l.id === S.land) || {}).name || '', weather: S.weather ? S.weather.name : '', visits: S.visits.slice(), note: '', rec: snapshot() };
+      rec.src = pending.rec; $('#kNote').value = ''; $('#kCount').textContent = '0 / 40';
+      $('#kInfo').innerHTML = `${pending.name} · 입장 번호 ${String(pending.no).padStart(4,'0')}<br>${pending.date} · 잠든 시각 ${pending.slept} · 깨어난 시각 ${pending.woke}<br>${pending.visits.length ? '들어간 꿈 ' + pending.visits.map(emoName).join(', ') : '들어간 꿈이 없어요'}`;
+      $('#hint12a').classList.remove('off'); setMode('write');
+    }
+    await fadeTo('s12', 'white', 600, 150);
+    if (!keptId) setTimeout(() => $('#kNote').focus({ preventScroll: true }), 300);
+  }
+  $('#keep11').addEventListener('click', () => { hideGuide('#hint11b'); openKeep(); });
+  $('#kNote').addEventListener('input', e => { $('#kCount').textContent = `${e.target.value.length} / 40`; if (e.target.value) hideGuide('#hint12a'); });
+  $('#kNote').addEventListener('keydown', e => { if (e.key === 'Enter') $('#kSave').click(); });
+
+  // 보관하기: 여정표가 작아지며 보관소 맨 앞 칸에 꽂히고, 봉인이 찍힘
+  $('#kSave').addEventListener('click', async () => {
+    if (!pending || keptId) return;
+    pending.note = $('#kNote').value.trim().slice(0, 40);
+    const list = load(); list.unshift(pending); while (list.length > MAXN) list.pop();
+    const ok = store(list); keptId = pending.id; Snd.paper();
+    renderShelf(list, keptId); setMode('shelf');
+    await wait(60);
+    const slot = kRow.querySelector('.kc.new .kp'), rec = $('#kRec');
+    const L = 64 + slot.offsetLeft - kRow.scrollLeft + 8, T = 160 + slot.parentElement.offsetTop + slot.offsetTop + 8 + 22;
+    rec.classList.add('fly'); Object.assign(rec.style, { left: L + 'px', top: (160 + 22 + 8) + 'px', width: (200 - 16) + 'px', height: (352 - 16) + 'px' });
+    await wait(1350);
+    slot.parentElement.classList.add('landed'); rec.classList.add('gone');
+    const seal = $('#kSeal'); Object.assign(seal.style, { left: (64 + slot.offsetLeft - kRow.scrollLeft + 200 - 40) + 'px', top: (160 + 22 - 18) + 'px' });
+    seal.classList.add('on'); Snd.stamp();
+    if (!ok) $('#kCnt').textContent = '이 기기에 저장 공간이 없어, 이번 꿈은 잠시만 보관돼요';
+    $('#hint12b').classList.remove('off');
+  });
+  $('#kRow').addEventListener('scroll', () => $('#kSeal').classList.remove('on'), { passive: true });
+  const back11 = async () => { await fadeTo('s11', 'white', 500, 120); };
+  $('#kBack').addEventListener('click', back11); $('#kBack2').addEventListener('click', back11);
+  $('#kAgain').addEventListener('click', () => location.reload());
+
+  // 맡긴 꿈 다시 보기
+  function openView(r){
+    Snd.paper();
+    $('#vDate').textContent = r.date; $('#vWho').textContent = `${r.name} · 입장 번호 ${String(r.no).padStart(4,'0')} · 잠든 시각 ${r.slept} · 깨어난 시각 ${r.woke}`;
+    $('#vNote').textContent = r.note ? `“${r.note}”` : '— 말없이 맡긴 꿈';
+    $('#vEmo').innerHTML = r.visits.length ? r.visits.map(id => `<span><i style="background:${emoCol(id)}"></i>${emoName(id)}</span>`).join('') : '<span>들어간 꿈이 없어요</span>';
+    $('#vLand').textContent = [r.land, r.weather].filter(Boolean).join(' · ') || '-';
+    const v = $('#vRec'); if (r.rec){ v.src = r.rec; v.hidden = false; } else v.hidden = true;
+    const kv = $('#kView'); kv.hidden = false; requestAnimationFrame(() => kv.classList.add('on'));
+  }
+  const closeView = () => { const kv = $('#kView'); kv.classList.remove('on'); setTimeout(() => kv.hidden = true, 450); };
+  $('#kClose').addEventListener('click', closeView);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#kView').hidden) closeView(); });
 }
 
 // ═════ 공통 마감: 버튼 소리 · 소리 켜고 끄기 · 거리 질감 ═════
