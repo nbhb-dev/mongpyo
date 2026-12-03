@@ -463,13 +463,10 @@ function fillCard(e){
 // ═════ 11 깨어나기 · 꿈 여정표 (피그마 '11 깨어나기 - 여정표') ═════
 {
   const $ = q => document.querySelector(q);
-  // 깨어나기: 꿈이 어둠으로 닫혔다가, 01의 그 눈이 두어 번 깜빡이며 떠지고 여정표가 보임
-  const eye = $('#wakeEye');
+  // 깨어나기: 바로 여정표 화면으로 넘어감
   $('#wake').addEventListener('click', async () => { Street.stop(); Snd.street(false); Snd.wake();
-    veil.classList.add('black'); veil.style.transitionDuration = '1000ms'; veil.classList.add('show'); await wait(1400);
-    eye.classList.remove('open'); eye.classList.add('on'); show('s11'); $('#s11').classList.add('waking'); enter11(true);
-    veil.style.transitionDuration = '0ms'; veil.classList.remove('show'); await wait(40); veil.style.transitionDuration = ''; veil.classList.remove('black');
-    void eye.offsetWidth; eye.classList.add('open'); await wait(3300); eye.classList.remove('on', 'open'); $('#s11').classList.remove('waking'); play11(); });
+    veil.classList.remove('black'); veil.style.transitionDuration = '900ms'; veil.classList.add('show'); await wait(1200);
+    show('s11'); enter11(true); await wait(60); veil.classList.remove('show'); await wait(700); play11(); });
   $('#again').addEventListener('click', () => location.reload());
   const pt = id => { if (id === 'mine') return S.mine ? { v:S.mine.v, a:S.mine.a, name:'나의 간판' } : null; const e = MP.emo(id); return e ? { v:e.v, a:e.a, name:e.name } : null; };
   // 점 격자 위에 지나온 꿈 경로
@@ -663,9 +660,9 @@ function fillCard(e){
   function cover(x, im, X, Y, W2, H2, ox, oy){ const k = Math.max(W2/im.width, H2/im.height)*1.15, sw = W2/k, sh = H2/k; x.drawImage(im, ox*(im.width - sw), oy*(im.height - sh), sw, sh, X, Y, W2, H2); }
   // 실사 가게 사진 (1100 기준 좌표: 땅선 g, 간판판 f, 진열창 w, 문 dr)
   const SHOPS = [
-    { src: 'assets/alley/dream1.jpg', g: 670, f: [28, 20, 1070, 165], w: [90, 235, 765, 645], dr: [775, 235, 1010, 660], dark: false, strip: [1025, 240, 1098, 640] },
-    { src: 'assets/alley/dream2.jpg', g: 680, f: [28, 32, 1072, 175], w: [383, 205, 952, 600], dr: [148, 205, 362, 650], dark: false, strip: [975, 195, 1055, 470] },
-    { src: 'assets/alley/dream3.jpg', g: 640, f: [8, 42, 1092, 170], w: [110, 190, 822, 612], dr: [838, 190, 995, 620], dark: true, strip: [0, 0, 1100, 40] },
+    { src: 'assets/alley/dream1.jpg', g: 698, f: [0, 0, 1100, 164], w: [95, 187, 777, 677], dr: [795, 184, 1009, 682], dark: false, strip: [14, 207, 75, 657] },
+    { src: 'assets/alley/dream2.jpg', g: 703, f: [0, 0, 1100, 170], w: [372, 207, 982, 611], dr: [123, 207, 355, 696], dark: false, strip: [1004, 192, 1078, 688] },
+    { src: 'assets/alley/dream3.jpg', g: 676, f: [0, 0, 1100, 152], w: [127, 201, 805, 618], dr: [813, 201, 981, 669], dark: true, strip: [22, 169, 87, 661] },
   ];
   const shopOf = (d, i) => SHOPS[d ? Math.floor(rnd(d.key + 's')()*SHOPS.length) : ((i % 3) + 3) % 3];
   // 가게 높이: 들어간 꿈 간판이 많을수록 벽이 위로 높아짐
