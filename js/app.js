@@ -13,7 +13,7 @@ async function fadeTo(id, color='white', inMs=700, hold=200){
   await wait(inMs + hold); show(id); await wait(60); veil.classList.remove('show'); await wait(inMs);
 }
 const pad2 = n => String(n).padStart(2,'0');
-const fit = () => document.documentElement.style.setProperty('--k', Math.min(innerWidth/1330, innerHeight/900));
+const fit = () => document.documentElement.style.setProperty('--k', Math.min(innerWidth/1440, innerHeight/900));
 fit(); addEventListener('resize', fit);
 const hideGuide = id => { const g = $(id); if (g) g.classList.add('off'); };
 
@@ -622,7 +622,7 @@ function fillCard(e){
   // ── 꿈 세계: 넓은 하늘에 꿈마다 하나의 별자리 (지나온 감정이 별, 지나온 순서가 선) ──
   const WW = 4400, WH = 3000, cv = $('#wCv'), cx = cv.getContext('2d');
   let DPR = 1, KK = 1, VW = 1330, VH = 900;
-  const sizeCv = () => { DPR = Math.min(2, devicePixelRatio || 1); KK = Math.min(innerWidth/1330, innerHeight/900); VW = innerWidth/KK; VH = innerHeight/KK; cv.width = Math.round(innerWidth*DPR); cv.height = Math.round(innerHeight*DPR); };
+  const sizeCv = () => { DPR = Math.min(2, devicePixelRatio || 1); KK = Math.min(innerWidth/1440, innerHeight/900); VW = innerWidth/KK; VH = innerHeight/KK; cv.width = Math.round(innerWidth*DPR); cv.height = Math.round(innerHeight*DPR); };
   sizeCv(); addEventListener('resize', sizeCv);
   const cam = { x: 0, y: 0, z: .72, tx: 0, ty: 0, tz: .72, vx: 0, vy: 0 };
   let placed = {}, imgs = {}, hover = null, openKey = null, run = false, sparks = [], myKeys = new Set(), lastNew = null;
