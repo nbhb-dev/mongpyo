@@ -302,8 +302,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #kSave{left:63px;top:783px;width:183px}
 #kBack,#kBack2{left:278px;top:783px;width:183px}
 #kAgain{left:63px;top:783px;width:183px}
-#kCnt{left:64px;top:75px;font-size:17px;font-weight:700;color:var(--mauve)}
-#kLive{left:64px;top:106px;font-size:13px;font-weight:700;color:var(--mauve);opacity:.8}
+#kCnt{left:64px;top:106px;font-size:13px;font-weight:700;color:var(--mauve);opacity:.8}
+#kLive{left:64px;top:75px;font-size:17px;font-weight:700;color:var(--mauve)}
 #kWorld{left:0;top:0;width:1330px;height:900px;pointer-events:none;transition:opacity 1s ease}
 #kWorld>*{pointer-events:auto}
 #wCv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;transition:opacity 1s ease}
@@ -352,6 +352,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #pReplies p{font-size:13px;font-weight:600;line-height:1.6;color:var(--gray);white-space:normal}
 #pReplies p b{color:var(--mauve);font-weight:900;margin-right:6px}
 #pReplies .none{color:#B3A5AD}
+#pReplies p i{font-style:normal;font-size:11px;font-weight:700;color:#B3A5AD}
+#pReplies p.host{padding-left:12px;border-left:1px dashed #C9B6C0}
 #pWrite{margin-top:14px;display:flex;gap:8px}
 #pInput{flex:1;height:38px;border:0;border-bottom:1px dashed #C9B6C0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:var(--mauve);outline:0;padding:0 4px}
 #pInput::placeholder{color:#C5B9BF}
@@ -586,7 +588,6 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
       <input id="kNote" class="field" maxlength="40" placeholder="예) 설레다가, 이유 없이 조금 쓸쓸해졌다" autocomplete="off">
       <span id="kCount" class="t">0 / 40</span>
       <p class="t" id="kInfo"></p>
-      <div class="guide" id="hint12a">한 줄을 적고 보관하기를 누릅니다<br>비워 두어도 괜찮습니다</div>
       <button class="btn" id="kSave">보관하기</button>
       <button class="btn" id="kBack">← 여정표로</button>
     </div>
@@ -610,9 +611,9 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
           <p class="plab">여정표</p>
           <img id="pRec" alt="여정표 크게 보기">
           <div id="pAct"><button id="pStar" type="button">전구 켜기 <b>0</b></button><span id="pSeen">다녀간 발자국 0</span></div>
-          <p class="plab">문틈에 끼워진 쪽지</p>
+          <p class="plab">이야기</p>
           <div id="pReplies"></div>
-          <div id="pWrite"><input id="pInput" maxlength="60" placeholder="문틈에 쪽지를 끼워 둡니다" autocomplete="off"><button id="pSend" type="button">끼워 두기</button></div>
+          <div id="pWrite"><input id="pInput" maxlength="60" placeholder="이 꿈에 이야기를 건넵니다" autocomplete="off"><button id="pSend" type="button">남기기</button></div>
           <p id="pNotice"></p>
         </div>
       </aside>
