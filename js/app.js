@@ -661,9 +661,9 @@ function fillCard(e){
   function cover(x, im, X, Y, W2, H2, ox, oy){ const k = Math.max(W2/im.width, H2/im.height)*1.15, sw = W2/k, sh = H2/k; x.drawImage(im, ox*(im.width - sw), oy*(im.height - sh), sw, sh, X, Y, W2, H2); }
   // 실사 가게 사진 (1100 기준 좌표: 땅선 g, 간판판 f, 진열창 w, 문 dr)
   const SHOPS = [
-    { src: 'assets/alley/seoul1.jpg', g: 700, f: [78, 40, 1024, 162], w: [110, 222, 755, 635], dr: [762, 240, 965, 635], dark: false, strip: [0, 0, 1100, 38] },
-    { src: 'assets/alley/seoul2.jpg', g: 684, f: [78, 45, 1028, 185], w: [393, 208, 942, 600], dr: [160, 208, 390, 638], dark: false, strip: [962, 230, 1048, 590], y0: 32 },
-    { src: 'assets/alley/seoul3.jpg', g: 650, f: [20, 45, 1075, 170], w: [120, 180, 830, 590], dr: [838, 180, 990, 600], dark: true, strip: [0, 0, 1100, 42] },
+    { src: 'assets/alley/dream1.jpg', g: 670, f: [28, 20, 1070, 165], w: [90, 235, 765, 645], dr: [775, 235, 1010, 660], dark: false, strip: [1025, 240, 1098, 640] },
+    { src: 'assets/alley/dream2.jpg', g: 680, f: [28, 32, 1072, 175], w: [383, 205, 952, 600], dr: [148, 205, 362, 650], dark: false, strip: [975, 195, 1055, 470] },
+    { src: 'assets/alley/dream3.jpg', g: 640, f: [8, 42, 1092, 170], w: [110, 190, 822, 612], dr: [838, 190, 995, 620], dark: true, strip: [0, 0, 1100, 40] },
   ];
   const shopOf = (d, i) => SHOPS[d ? Math.floor(rnd(d.key + 's')()*SHOPS.length) : ((i % 3) + 3) % 3];
   // 가게 높이: 들어간 꿈 간판이 많을수록 벽이 위로 높아짐
