@@ -65,7 +65,7 @@ p{margin:0}
 #enter{transition:background .3s,color .3s}#enter:hover{background:rgba(224,183,213,.18);color:var(--mauve)}
 #env{transition:transform .35s}#env:hover{transform:translateY(-6px)}
 /* 07 정보 칸 · 장소 이름 · 질감 · 손 */
-#grunge{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.42;background-size:300px 300px}
+#grunge,#grunge12{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.42;background-size:300px 300px}
 @keyframes film{0%{transform:translate(0,0)}33%{transform:translate(-7px,4px)}66%{transform:translate(5px,-6px)}100%{transform:translate(0,0)}}
 #info{left:34px;top:33px;width:262px;height:112px;background:rgba(255,252,253,.94);border:1px solid #D9D9D9;box-shadow:0 4px 6px rgba(0,0,0,.12)}
 #info>*{position:absolute;line-height:normal;white-space:nowrap}
@@ -197,11 +197,11 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;transition:filter .8s;filter:contrast(.92) brightness(1.06) saturate(1.05)}
 #gl.drag{cursor:grabbing}#gl.hot{cursor:pointer}
 #gl.blur{filter:blur(7px) contrast(.92) brightness(1.1)}
-#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(255,248,252,.55) 100%)}
+#vig,#vig12{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(255,248,252,.55) 100%)}
 /* 몽환: 파스텔 빛 번짐 + 떠다니는 빛 방울 */
-#dreamy{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.9;
+#dreamy,#dreamy12{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.9;
   background:radial-gradient(60% 50% at 20% 10%,rgba(250,194,226,.9),transparent 70%),radial-gradient(55% 50% at 85% 20%,rgba(195,205,240,.85),transparent 70%),radial-gradient(70% 45% at 50% 100%,rgba(251,221,183,.7),transparent 70%)}
-#haze{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,252,253,.38),rgba(255,252,253,0) 42%,rgba(255,252,253,0) 75%,rgba(250,240,246,.25));backdrop-filter:blur(.4px)}
+#haze,#haze12{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,252,253,.38),rgba(255,252,253,0) 42%,rgba(255,252,253,0) 75%,rgba(250,240,246,.25));backdrop-filter:blur(.4px)}
 
 #wake{left:1166px;top:33px;width:132px}
 #back7{left:34px;top:816px;width:183px}
@@ -309,6 +309,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #wCv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;transition:opacity 1s ease}
 #wCv.off{opacity:0;pointer-events:none}
 #kGlow{transition:opacity 1s ease}
+#fx12{position:absolute;inset:0;pointer-events:none;transition:opacity 1s ease}
+#fx12.off{opacity:0}
 #wCv.drag{cursor:grabbing}
 #wCv.hov{cursor:pointer}
 #kWorld h4,#kCnt,#kLive,#hint12b{pointer-events:none!important;text-shadow:0 0 10px #fff,0 0 4px #fff}
@@ -573,6 +575,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 <!-- 12 꿈 보관소 (깨어난 뒤: 꿈을 한 줄로 적어 맡기고, 지금까지 맡긴 꿈을 다시 꺼내 봄) -->
 <section class="scene" id="s12" aria-label="꿈 보관소">
   <canvas id="wCv"></canvas>
+  <div id="fx12" aria-hidden="true"><div id="grunge12"></div><div id="dreamy12"></div><div id="haze12"></div><div id="vig12"></div></div>
   <div class="stage">
     <img id="kGlow" class="a nopt" src="assets/fig/glow03.png" alt="" style="left:95px;top:0;width:1140px;height:900px">
     <div id="kWrite" class="a">
