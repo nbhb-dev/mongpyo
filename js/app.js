@@ -377,14 +377,14 @@ async function enter08(s){
 }
 // ── 꿈 속 안내: 감정마다 무엇을 해 보면 되는지 — 해 보면(또는 잠시 뒤) 사라짐, '?'를 누르면 다시 보임
 const HOW = {
-  seollem:   ['커서를 천천히 움직입니다', '지나는 자리마다 설렘이 살며시 비켜나고, 반짝이는 꼬리가 따라옵니다', 'move'],
-  oeroum:    ['별에 커서를 가까이 가져갑니다', '가장 가까운 별 하나만 또렷해지지만 자꾸 멀어집니다. 끝까지 따라가면 잠시 머뭅니다', 'move'],
-  huimang:   ['화면을 길게 꾹 누릅니다', '누르는 만큼 빛이 끝없이 자라고, 손을 떼면 위로 떠오릅니다', 'press'],
-  bunno:     ['조각을 잡아당겼다가 놓습니다', '화면을 휘저을수록 분노가 달아오릅니다', 'press'],
-  geurium:   ['커서를 천천히 이리저리 움직입니다', '지나간 자리마다 기억의 잔상이 겹겹이 남고, 잠시 머물면 흩어진 기억이 모여듭니다', 'move'],
-  jeulgeoum: ['아무 곳이나 누릅니다', '팡! 하고 터집니다. 연달아 누를수록 더 크게 터집니다', 'press'],
-  pyeonan:   ['커서로 방울을 살랑살랑 쓰다듬습니다', '쓰다듬은 방울은 힘을 빼고 아주 천천히 가라앉습니다', 'move'],
-  buran:     ['화면을 길게 꾹 누릅니다', '누르는 동안 금이 번지고, 손을 떼면 천천히 아뭅니다', 'press']
+  seollem:   ['움직이고 만나며 설렘을 느껴봅니다', '', 'move'],
+  oeroum:    ['가까이 다가가지 않으면 자꾸 멀어집니다', '', 'move'],
+  huimang:   ['길게 꾹 누르면 희망이 자라고, 손을 떼면 위로 떠오릅니다', '', 'press'],
+  bunno:     ['휘젓거나 잡아당겼다 놓으면 분노가 달아오릅니다', '', 'press'],
+  geurium:   ['천천히 움직이면 기억의 잔상이 겹겹이 남고, 잠시 머물면 흩어진 기억이 모여듭니다', '', 'move'],
+  jeulgeoum: ['연달아 누를 수록 즐거움이 팡! 하고 터집니다', '', 'press'],
+  pyeonan:   ['부드럽게 쓰다듬으면 힘을 빼고 천천히 가라앉습니다', '', 'move'],
+  buran:     ['꾹 누르면 불안의 금이 생겨나고, 손을 떼면 천천히 아뭅니다', '', 'press']
 };
 let howTimer = 0, howOff = null;
 function hideHow(){ $('#howto').classList.remove('on'); clearTimeout(howTimer); if (howOff){ howOff(); howOff = null; } }
@@ -656,44 +656,49 @@ function fillCard(e){
   function cover(x, im, X, Y, W2, H2, ox, oy){ const k = Math.max(W2/im.width, H2/im.height)*1.15, sw = W2/k, sh = H2/k; x.drawImage(im, ox*(im.width - sw), oy*(im.height - sh), sw, sh, X, Y, W2, H2); }
   // 실사 가게 사진 (1100 기준 좌표: 땅선 g, 간판판 f, 진열창 w, 문 dr)
   const SHOPS = [
-    { src: 'assets/alley/shop1.jpg', g: 662, f: [70, 70, 1030, 175], w: [157, 203, 668, 512], dr: [722, 195, 918, 615], dark: true },
-    { src: 'assets/alley/shop2.jpg', g: 718, f: [25, 45, 1075, 155], w: [398, 175, 995, 555], dr: [135, 195, 345, 655], dark: false },
-    { src: 'assets/alley/shop3.jpg', g: 665, f: [28, 70, 1072, 190], w: [105, 205, 805, 562], dr: [830, 250, 975, 625], dark: true },
+    { src: 'assets/alley/seoul1.jpg', g: 700, f: [78, 40, 1024, 162], w: [110, 222, 755, 635], dr: [762, 240, 965, 635], dark: false, strip: [0, 0, 1100, 38] },
+    { src: 'assets/alley/seoul2.jpg', g: 684, f: [78, 45, 1028, 185], w: [393, 208, 942, 600], dr: [160, 208, 390, 638], dark: false, strip: [962, 230, 1048, 590], y0: 32 },
+    { src: 'assets/alley/seoul3.jpg', g: 650, f: [20, 45, 1075, 170], w: [120, 180, 830, 590], dr: [838, 180, 990, 600], dark: true, strip: [0, 0, 1100, 42] },
   ];
   const shopOf = (d, i) => SHOPS[d ? Math.floor(rnd(d.key + 's')()*SHOPS.length) : ((i % 3) + 3) % 3];
-  const PARA = 96;   // 간판을 붙일 수 있도록 위로 이어 올린 벽
-  function shopGeo(sh, sx){ const s = SHOP/1100, left = sx - SHOP/2, top = GROUND - sh.g*s;
-    const R = r => [left + r[0]*s, top + r[1]*s, (r[2] - r[0])*s, (r[3] - r[1])*s];
+  // 가게 높이: 들어간 꿈 간판이 많을수록 벽이 위로 높아짐
+  const paraOf = d => d ? 34 + Math.min(8, (d.visits || []).length)*26 : 34;
+  function shopGeo(sh, sx){ const s = SHOP/1100, left = sx - SHOP/2, y0 = sh.y0 || 0, top = GROUND - (sh.g - y0)*s;
+    const R = r => [left + r[0]*s, top + (r[1] - y0)*s, (r[2] - r[0])*s, (r[3] - r[1])*s];
     return { s, left, top, F: R(sh.f), Wn: R(sh.w), D: R(sh.dr) }; }
   function drawShop(x, d, sx, t, empty, idx){
-    const sh = shopOf(empty ? null : d, idx), G = shopGeo(sh, sx), { s, left, top, F, Wn, D } = G, ph = img(sh.src);
+    const sh = shopOf(empty ? null : d, idx), G = shopGeo(sh, sx), { s, left, top, F, Wn, D } = G, ph = img(sh.src), PARA = paraOf(empty ? null : d);
     const hv = !empty && (hover === d.key || openKey === d.key), mine = !empty && (myKeys.has(d.key) || d.uid === W.uid);
     if (!ph){ x.fillStyle = '#b9b5b9'; x.fillRect(left, top - PARA, SHOP, GROUND - top + PARA); return; }
     // 위로 이어진 벽 (사진 윗부분을 뒤집어 이어 붙임) + 갓돌
-    x.save(); x.translate(0, top); x.scale(1, -1); x.drawImage(ph, 0, 0, 1100, Math.min(60, sh.f[1] - 6), left, 0, SHOP, PARA); x.restore();
+    { const [a0, b0, a1, b1] = sh.strip, tw = (a1 - a0)*s, th = (b1 - b0)*s; x.save(); x.beginPath(); x.rect(left, top - PARA, SHOP, PARA); x.clip();
+      for (let j = 0; top - j*th > top - PARA - 1; j++) for (let k = 0; left + k*tw < left + SHOP; k++){
+        x.save(); x.translate(left + k*tw + (k % 2 ? tw : 0), top - j*th - (j % 2 ? th : 0)); x.scale(k % 2 ? -1 : 1, j % 2 ? 1 : -1);
+        x.drawImage(ph, a0, b0, a1 - a0, b1 - b0, 0, 0, tw + .5, th + .5); x.restore(); }
+      x.restore(); }
     x.fillStyle = 'rgba(245,243,245,.18)'; x.fillRect(left, top - PARA, SHOP, PARA);
     const cp = x.createLinearGradient(0, top - PARA - 10, 0, top - PARA + 6); cp.addColorStop(0, '#cfcbcf'); cp.addColorStop(1, '#7d787d');
     x.fillStyle = cp; x.fillRect(left - 2, top - PARA - 10, SHOP + 4, 16);
     // 가게 사진
-    x.drawImage(ph, 0, 0, 1100, sh.g, left, top, SHOP, GROUND - top);
+    x.drawImage(ph, 0, sh.y0 || 0, 1100, sh.g - (sh.y0 || 0), left, top, SHOP, GROUND - top);
     // 가게 사이 이음매 (빗물 홈통)
     x.fillStyle = 'rgba(40,36,40,.35)'; x.fillRect(left - 1, top - PARA - 10, 2, GROUND - top + PARA + 10);
     x.fillStyle = '#5d585d'; x.fillRect(left - 4, top - PARA + 6, 8, GROUND - top + PARA - 6); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(left - 3, top - PARA + 6, 2, GROUND - top + PARA - 6);
     // 안에서 새어 나오는 불빛 (가까이 갔을 때)
     if (hv || mine){ x.save(); x.globalCompositeOperation = 'screen'; const a = hv ? .5 : .22, rg = x.createRadialGradient(Wn[0] + Wn[2]/2, Wn[1] + Wn[3]*.45, 4, Wn[0] + Wn[2]/2, Wn[1] + Wn[3]*.45, Wn[2]*.7);
       rg.addColorStop(0, `rgba(255,236,206,${a})`); rg.addColorStop(1, 'rgba(255,236,206,0)'); x.fillStyle = rg; x.fillRect(Wn[0], Wn[1], Wn[2], Wn[3]); x.restore(); }
-    const paper = (cx, cy, w, h, rot, tape) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(-w/2 + 3, -h/2 + 4, w, h); x.fillStyle = '#ECE8E2'; x.fillRect(-w/2, -h/2, w, h);
-      if (tape){ x.fillStyle = 'rgba(226,222,214,.85)'; x.fillRect(-11, -h/2 - 5, 22, 9); } return () => x.restore(); };
+    const paper = (cx, cy, w, h, rot, tape) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(-w/2 + 2, -h/2 + 3, w, h); x.fillStyle = '#FFFFFF'; x.fillRect(-w/2, -h/2, w, h);
+      if (tape){ x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(-11, -h/2 - 5, 22, 9); } return () => x.restore(); };
     if (empty){
       // 빈 가게: 진열창을 종이로 가려 둠
-      x.fillStyle = 'rgba(206,201,194,.94)'; x.fillRect(Wn[0], Wn[1], Wn[2], Wn[3]);
+      x.fillStyle = 'rgba(236,235,236,.95)'; x.fillRect(Wn[0], Wn[1], Wn[2], Wn[3]);
       x.strokeStyle = 'rgba(120,114,108,.25)'; x.lineWidth = 1; for (let k = 1; k < 4; k++){ x.beginPath(); x.moveTo(Wn[0] + Wn[2]*k/4 + (k % 2 ? 3 : -2), Wn[1]); x.lineTo(Wn[0] + Wn[2]*k/4, Wn[1] + Wn[3]); x.stroke(); }
       const done = paper(Wn[0] + Wn[2]/2, Wn[1] + Wn[3]*.42, 70, 34, .02, true); x.font = '700 11px "Noto Serif KR",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#6f666b'; x.fillText('빈 가게', 0, 1); done();
       return;
     }
     // 진열창 안: 여정표와 한 줄 쪽지를 유리 안쪽에 붙여 둠
     const rec = img(d.rec), gx = Wn[0], gy = Wn[1], gw = Wn[2], gh = Wn[3];
-    if (rec){ const h = Math.min(gh*.78, 104), w = h*rec.width/rec.height; x.save(); x.translate(gx + 14 + w/2, gy + gh*.52); x.rotate(-.04); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(-w/2 + 3, -h/2 + 4, w, h); x.drawImage(rec, -w/2, -h/2, w, h); x.fillStyle = 'rgba(226,222,214,.85)'; x.fillRect(-10, -h/2 - 5, 20, 9); x.restore(); }
+    if (rec){ const h = Math.min(gh*.78, 104), w = h*rec.width/rec.height; x.save(); x.translate(gx + 14 + w/2, gy + gh*.52); x.rotate(-.04); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(-w/2 + 3, -h/2 + 4, w, h); x.drawImage(rec, -w/2, -h/2, w, h); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(-10, -h/2 - 5, 20, 9); x.restore(); }
     { x.font = '700 11px "Noto Serif KR",serif'; const nw = Math.min(124, gw*.5), lines = d.note ? wrapText(x, d.note, nw - 18).slice(0, 4) : ['말없이', '맡긴 꿈'], nh = 22 + lines.length*16 + 14;
       const cx = rec ? gx + gw - nw/2 - 14 : gx + gw/2, cy = gy + gh*.45; const done = paper(cx, cy, nw, nh, .035, true);
       x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#4a4246'; lines.forEach((l, i) => x.fillText(l, -nw/2 + 9, -nh/2 + 12 + i*16));
@@ -714,7 +719,7 @@ function fillCard(e){
     x.fillStyle = sh.dark ? 'rgba(232,228,224,.9)' : 'rgba(58,52,56,.88)'; x.fillText(nm, sx, fy);
     // 직접 만든 간판: 이어 올린 벽에 쇠 받침으로 고정
     const si = img(d.sign);
-    if (si){ const h = Math.min(PARA + 36, 132), ww = Math.min(SHOP*.7, si.width*h/si.height), hh = ww*si.height/si.width, cy = F[1] - hh/2 + 10, a = Math.sin(t*.6 + rnd(d.key)()*6)*.004;
+    if (si){ const h = Math.max(60, Math.min(128, PARA + (F[1] - top) - 14)), ww = Math.min(SHOP*.7, si.width*h/si.height), hh = ww*si.height/si.width, cy = F[1] - hh/2 + 10, a = Math.sin(t*.6 + rnd(d.key)()*6)*.004;
       x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(sx + 4, cy + 8, ww*.48, hh*.48, 0, 0, 7); x.fill();
       x.save(); x.translate(sx, cy); x.rotate(a); x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 10; x.shadowOffsetY = 5; x.drawImage(si, -ww/2, -hh/2, ww, hh); x.restore();
       x.fillStyle = '#4a454a'; [-1, 1].forEach(u => { x.beginPath(); x.arc(sx + u*ww*.18, cy - hh/2 + 6, 2.2, 0, 7); x.fill(); x.beginPath(); x.arc(sx + u*ww*.18, cy + hh/2 - 6, 2.2, 0, 7); x.fill(); }); }
