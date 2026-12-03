@@ -661,16 +661,33 @@ function fillCard(e){
   // 실사 가게 사진 (1100 기준 좌표: 땅선 g, 간판판 f, 진열창 w, 문 dr)
   const SHOPS = [
     { src: 'assets/alley/dream1.jpg', g: 670, f: [28, 20, 1070, 165], w: [90, 235, 765, 645], dr: [775, 235, 1010, 660], dark: false, strip: [1025, 240, 1098, 640] },
-    { src: 'assets/alley/dream2.jpg', g: 680, f: [28, 32, 1072, 175], w: [383, 205, 952, 600], dr: [148, 205, 362, 650], dark: false, strip: [975, 195, 1055, 470] },
     { src: 'assets/alley/dream3.jpg', g: 640, f: [8, 42, 1092, 170], w: [110, 190, 822, 612], dr: [838, 190, 995, 620], dark: true, strip: [0, 0, 1100, 40] },
   ];
-  const shopOf = (d, i) => SHOPS[d ? Math.floor(rnd(d.key + 's')()*SHOPS.length) : ((i % 3) + 3) % 3];
+  const shopOf = (d, i) => SHOPS[d ? Math.floor(rnd(d.key + 's')()*SHOPS.length) : ((i % SHOPS.length) + SHOPS.length) % SHOPS.length];
   // 가게 높이: 들어간 꿈 간판이 많을수록 벽이 위로 높아짐
   // 간판이 있으면 간판이 들어갈 만큼만 벽을 올림
   const signDim = si => { const h = 180, ww = Math.min(SHOP*.62, si.width*h/si.height); return [ww, ww*si.height/si.width]; };
   function shopGeo(sh, sx){ const s = SHOP/1100, left = sx - SHOP/2, y0 = sh.y0 || 0, top = GROUND - (sh.g - y0)*s;
     const R = r => [left + r[0]*s, top + (r[1] - y0)*s, (r[2] - r[0])*s, (r[3] - r[1])*s];
     return { s, left, top, F: R(sh.f), Wn: R(sh.w), D: R(sh.dr) }; }
+  // 유리창 안은 실제 가게가 아니라 그 사람의 꿈 세상: 고른 배경 + 들어간 꿈 간판의 그래픽이 떠다님
+  const LAND_ID = { '들판': 'field', '숲길': 'forest', '도시': 'city', '바다': 'sea', '구름 위': 'sky' }, landCache = {};
+  function landCv(name){ const id = LAND_ID[name] || 'city'; if (landCache[id]) return landCache[id]; const im = img(`assets/land/${id}.jpg`); if (!im) return null;
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.filter = 'grayscale(.55) brightness(1.06) contrast(.85)'; g.drawImage(im, 0, 0); return landCache[id] = c; }
+  function dreamWindow(x, d, gx, gy, gw, gh, t, hv){
+    x.save(); x.beginPath(); x.rect(gx, gy, gw, gh); x.clip();
+    const L = landCv(d.land); if (L){ const k = Math.max(gw/L.width, gh/L.height)*1.12, dw = L.width*k, dh = L.height*k, ox = Math.sin(t*.05 + gx*.01)*(dw - gw)*.4;
+      x.drawImage(L, gx + (gw - dw)/2 + ox, gy + (gh - dh)/2, dw, dh); } else { x.fillStyle = '#E9E4E8'; x.fillRect(gx, gy, gw, gh); }
+    const hz = x.createLinearGradient(0, gy, 0, gy + gh); hz.addColorStop(0, 'rgba(250,246,249,.45)'); hz.addColorStop(.5, 'rgba(250,246,249,.12)'); hz.addColorStop(1, 'rgba(250,246,249,.5)'); x.fillStyle = hz; x.fillRect(gx, gy, gw, gh);
+    const ids = (d.visits || []).filter((v, i, a) => a.indexOf(v) === i).slice(0, 5), r = rnd(d.key + 'w');
+    ids.forEach((id, i) => { const im = id === 'mine' ? img(d.sign) : img(`assets/emo/${id}.png`); if (!im) return;
+      const sz = gh*(.34 + r()*.18), w = sz*im.width/Math.max(im.width, im.height), h = sz*im.height/Math.max(im.width, im.height);
+      const px = gx + gw*(.15 + ((i + r()*.6)/Math.max(1, ids.length))*.72), py = gy + gh*(.28 + r()*.22) + Math.sin(t*.7 + i*1.9)*gh*.03;
+      x.globalAlpha = hv ? .95 : .8; x.drawImage(im, px - w/2, py - h/2, w, h); });
+    x.globalAlpha = 1; if (hv){ const rg = x.createRadialGradient(gx + gw/2, gy + gh*.45, 4, gx + gw/2, gy + gh*.45, gw*.7); rg.addColorStop(0, 'rgba(255,255,255,.45)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.fillRect(gx, gy, gw, gh); }
+    for (let k = 0; k < 10; k++){ const a = (t*.12 + k*.37) % 1, sx2 = gx + gw*((k*.618 + .1) % 1), sy2 = gy + gh*(1 - a); x.fillStyle = `rgba(255,255,255,${.7*Math.sin(a*Math.PI)})`; x.beginPath(); x.arc(sx2, sy2, 1.6, 0, 7); x.fill(); }
+    x.restore();
+  }
   function drawShop(x, d, sx, t, empty, idx){
     const sh = shopOf(empty ? null : d, idx), G = shopGeo(sh, sx), { s, left, top, F, Wn, D } = G, ph = img(sh.src), si = empty ? null : img(d.sign), SD = si ? signDim(si) : null, PARA = SD ? Math.max(14, SD[1] + 24 - (F[1] - top)) : 14;
     const hv = !empty && (hover === d.key || openKey === d.key), mine = !empty && (myKeys.has(d.key) || d.uid === W.uid);
@@ -701,11 +718,14 @@ function fillCard(e){
       const done = paper(Wn[0] + Wn[2]/2, Wn[1] + Wn[3]*.42, 70, 34, .02, true); x.font = '700 11px "Noto Serif KR",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#6f666b'; x.fillText('빈 가게', 0, 1); done();
       return;
     }
+    dreamWindow(x, d, Wn[0], Wn[1], Wn[2], Wn[3], t, hv);
+    { const ix = D[2]*.1, iy = D[3]*.05; x.fillStyle = 'rgba(238,234,238,.9)'; x.fillRect(D[0] + ix, D[1] + iy, D[2] - ix*2, D[3] - iy*2); }
+    x.strokeStyle = 'rgba(70,64,70,.75)'; x.lineWidth = 2; x.strokeRect(Wn[0], Wn[1], Wn[2], Wn[3]);
     // 진열창 안: 여정표와 한 줄 쪽지를 유리 안쪽에 붙여 둠
     const rec = img(d.rec), gx = Wn[0], gy = Wn[1], gw = Wn[2], gh = Wn[3];
-    if (rec){ const h = Math.min(gh*.78, 104), w = h*rec.width/rec.height; x.save(); x.translate(gx + 14 + w/2, gy + gh*.52); x.rotate(-.04); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(-w/2 + 3, -h/2 + 4, w, h); x.drawImage(rec, -w/2, -h/2, w, h); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(-10, -h/2 - 5, 20, 9); x.restore(); }
-    { x.font = '700 11px "Noto Serif KR",serif'; const nw = Math.min(124, gw*.5), lines = d.note ? wrapText(x, d.note, nw - 18).slice(0, 4) : ['말없이', '맡긴 꿈'], nh = 22 + lines.length*16 + 14;
-      const cx = rec ? gx + gw - nw/2 - 14 : gx + gw/2, cy = gy + gh*.45; const done = paper(cx, cy, nw, nh, .035, true);
+    if (rec){ const h = Math.min(gh*.62, 86), w = h*rec.width/rec.height; x.save(); x.translate(gx + 12 + w/2, gy + gh - h/2 - 12); x.rotate(-.04); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(-w/2 + 3, -h/2 + 4, w, h); x.drawImage(rec, -w/2, -h/2, w, h); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(-10, -h/2 - 5, 20, 9); x.restore(); }
+    { x.font = '700 11px "Noto Serif KR",serif'; const nw = Math.min(112, gw*.42), lines = d.note ? wrapText(x, d.note, nw - 18).slice(0, 4) : ['말없이', '맡긴 꿈'], nh = 22 + lines.length*16 + 14;
+      const cx = gx + gw - nw/2 - 12, cy = gy + gh - nh/2 - 12; const done = paper(cx, cy, nw, nh, .035, true);
       x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#4a4246'; lines.forEach((l, i) => x.fillText(l, -nw/2 + 9, -nh/2 + 12 + i*16));
       x.font = '700 9px "Noto Serif KR",serif'; x.fillStyle = 'rgba(74,66,70,.55)'; x.fillText(d.date || '', -nw/2 + 9, nh/2 - 16); done(); }
     // 유리 반사 한 줄
