@@ -138,12 +138,9 @@ p{margin:0}
 #env.opening #seal{transform:translateY(-8px) scale(1.15) rotate(-10deg);opacity:0;transition:transform .35s ease-out,opacity .3s ease-out}
 #letter{left:24.55px;top:110px;width:288px;height:151px;transition:transform 1.1s cubic-bezier(.3,.7,.2,1);transform-origin:50% 40%;z-index:1}
 #env.opened #letter{z-index:2}
-.lcard{position:absolute;inset:0;overflow:hidden;border-radius:2px;background:radial-gradient(ellipse at 30% 20%,rgba(250,194,226,.16),transparent 60%),radial-gradient(ellipse at 80% 90%,rgba(251,211,168,.16),transparent 60%),#FFFDFB;box-shadow:0 1px 3px rgba(120,90,110,.18),inset 0 0 0 1px rgba(226,214,220,.8)}
-.lcard::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);transform:translateX(-120%);animation:sheen 4.5s ease-in-out 1.6s infinite}
+.lcard{position:absolute;inset:0;overflow:hidden;border-radius:1px;background:#FFFCFD url(assets/fig/paper.png) center/cover no-repeat;box-shadow:0 1px 3px rgba(120,90,110,.18)}
 @keyframes sheen{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
 .lorn{position:absolute;left:0;top:0}
-.lglow{position:absolute;pointer-events:none;opacity:.8}
-.lglow.g1{left:232px;top:16px;width:34px}.lglow.g2{left:18px;top:98px;width:30px;opacity:.6}.lglow.g3{left:246px;top:104px;width:22px;opacity:.7}
 .lcrest{position:absolute;left:144px;top:20px;transform:translateX(-50%);font-size:7px;font-weight:900;letter-spacing:.4em;color:transparent;background:linear-gradient(100deg,#b897aa,#efe2e9 45%,#b38fa3 60%,#d8c4cf);-webkit-background-clip:text;background-clip:text;white-space:nowrap}
 #letter .t1,#letter .t2{position:absolute;left:144px;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:900;color:var(--mauve);line-height:normal}
 #letter .t1{top:37.5px}#letter .t2{top:59px}
@@ -250,7 +247,9 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #haze,#haze12{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,252,253,.38),rgba(255,252,253,0) 42%,rgba(255,252,253,0) 75%,rgba(250,240,246,.25));backdrop-filter:blur(.4px)}
 
 #wake{left:1166px;top:33px;width:132px}
-#back7{left:34px;top:816px;width:183px}
+#back7,.btn.back{left:34px;top:816px;width:183px}
+#back11{left:708px;top:783px}
+#back2{top:34px;z-index:5}
 #dots{left:435.5px;top:849px;width:459px;height:18px}
 #dots::before{content:"";position:absolute;left:4.5px;right:4.5px;top:8.5px;height:1px;background:#fff}
 #dots i{position:absolute;top:4.5px;width:9px;height:9px;border-radius:50%;background:#fff}
@@ -483,6 +482,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 <section class="scene" id="s02" aria-label="초대장">
   <div id="floor02" aria-hidden="true"></div>
   <div class="stage" id="st02">
+    <button class="btn back" id="back2">← 처음으로</button>
     <img class="a nopt glow2" src="assets/fig/glow_peach.png" alt="" style="left:0;top:0;width:787px;height:823px">
     <img class="a nopt glow2" src="assets/fig/glow_pink.png" alt="" style="left:577px;top:166px;width:753px;height:734px">
     <div id="env" class="a" role="button" tabindex="0" aria-label="초대장 펼치기">
@@ -493,12 +493,8 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
           <svg class="lorn" viewBox="0 0 288 151" width="288" height="151" aria-hidden="true">
             <rect x="9" y="9" width="270" height="133" rx="2" fill="none" stroke="#C9B2BF" stroke-width=".8"/>
             <rect x="13" y="13" width="262" height="125" rx="1" fill="none" stroke="#D9C8D1" stroke-width=".6" stroke-dasharray="2 2.5"/>
-            <g fill="#C9A9BC"><path d="M13,6 l1.6,5.4 l5.4,1.6 l-5.4,1.6 l-1.6,5.4 l-1.6,-5.4 l-5.4,-1.6 l5.4,-1.6Z"/><path d="M275,6 l1.6,5.4 l5.4,1.6 l-5.4,1.6 l-1.6,5.4 l-1.6,-5.4 l-5.4,-1.6 l5.4,-1.6Z"/>
-              <path d="M13,124 l1.6,5.4 l5.4,1.6 l-5.4,1.6 l-1.6,5.4 l-1.6,-5.4 l-5.4,-1.6 l5.4,-1.6Z"/><path d="M275,124 l1.6,5.4 l5.4,1.6 l-5.4,1.6 l-1.6,5.4 l-1.6,-5.4 l-5.4,-1.6 l5.4,-1.6Z"/></g>
-            <path d="M104,84 C124,90 164,90 184,84" fill="none" stroke="#D2BCC8" stroke-width=".7"/>
-            <circle cx="144" cy="88.6" r="1.6" fill="#C9A9BC"/>
+            <path d="M106,87 H139 M149,87 H182" stroke="#D2BCC8" stroke-width=".6"/><circle cx="144" cy="87" r="1.3" fill="#C9A9BC"/>
           </svg>
-          <img class="lglow g1" src="p5/seollem/seollem_05.png" alt=""><img class="lglow g2" src="p5/pyeonan/pyeonan_04.png" alt=""><img class="lglow g3" src="p5/huimang/huimang_02.png" alt="">
           <span class="lcrest">夢 標</span>
           <span class="t1">꿈의 세계로</span><span class="t2">당신을 초대합니다</span>
           <span class="t3">입장 넘버<br>(<span id="no2">0000</span>)</span>
@@ -530,6 +526,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 <!-- 03·04 안내서 / 입장권 -->
 <section class="scene" id="s03" aria-label="안내서">
   <div class="stage">
+    <button class="btn back" id="back3">← 초대장으로</button>
     <img class="a nopt" src="assets/fig/glow03.png" alt="" style="left:95px;top:0;width:1140px;height:900px">
     <div id="paperTilt" class="a"><div id="paper">
       <article class="face" id="front">
@@ -581,6 +578,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 <!-- 05·06 기억 / 배경 -->
 <section class="scene" id="sChar" aria-label="꿈 정령 꾸미기">
   <div class="stage">
+    <button class="btn back" id="backC">← 입장권으로</button>
     <img class="a nopt" src="assets/fig/glow_pink.png" alt="" style="left:140px;top:80px;width:620px;opacity:.55">
     <img class="a nopt" src="assets/fig/glow_peach.png" alt="" style="left:700px;top:260px;width:620px;opacity:.55">
     <p class="tc q" style="top:120px">꿈 속에서 함께 걸을 꿈 정령을 꾸밉니다</p>
@@ -595,6 +593,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
   <div id="amb"><i></i><i></i></div>
   <div id="space"></div>
   <div class="stage">
+    <button class="btn back" id="back5">← 꿈 정령으로</button>
     <p class="tc q" id="s05h">어떤 기억이 떠오르나요?</p>
     <div class="guide" id="hint5">스크롤하면 안으로 걸어 들어갑니다<br>사진을 누르면 기억이 담깁니다</div>
     <div id="tray" class="a" aria-label="고른 기억"></div>
@@ -694,6 +693,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 <!-- 11 깨어나기 · 꿈 여정표 -->
 <section class="scene" id="s11" aria-label="꿈 여정표">
   <div class="stage">
+    <button class="btn back" id="back11">← 꿈으로 돌아가기</button>
     <img class="a nopt" src="assets/fig/glow03.png" alt="" style="left:95px;top:0;width:1140px;height:900px">
     <h4 class="t" style="left:64px;top:75px">지금까지 꾼 꿈</h4>
     <canvas id="map11" class="a nopt"></canvas>

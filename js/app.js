@@ -67,6 +67,7 @@ const noText = n => String(n).padStart(4,'0');
     start02();
   }
   window.__eyeFinish = finish;
+  window.__eyeReset = () => { done = false; window.__eyeDone = false; bar.style.transition = 'none'; bar.style.width = '0'; eye.classList.remove('close'); eye.classList.add('blinking'); eye.style.removeProperty('--o'); const st = s.querySelector('.stage'); st.style.transition = 'none'; st.style.filter = ''; };
   window.__eyeGauge = k => { if (!done){ const st = s.querySelector('.stage'); st.style.transition = 'none'; st.style.filter = k > 0 ? `blur(${(k*k*9).toFixed(2)}px) brightness(${(1 - k*.25).toFixed(3)})` : ''; bar.style.transition = 'none'; bar.style.width = (k*100) + '%'; if (k > 0){ eye.classList.remove('blinking'); eye.style.setProperty('--o', 1 - k*.92); } else { eye.style.removeProperty('--o'); eye.classList.add('blinking'); } } };
   // 길게 누르면 게이지가 실시간으로 차오르고 눈이 점점 감김 · 2초가 다 차면 감기고 넘어감 · 떼면 다시 졸린 눈으로
   let t0 = 0, raf = 0, holding = false;
@@ -92,7 +93,7 @@ function start02(){
     L.innerHTML = BUB2.map(([x,y,id]) => `<img class="bub" data-id="${id}" src="assets/fig/b_${id}.png" alt="" style="left:${x}px;top:${y}px">`).join('');
     L.querySelectorAll('img').forEach(im => im.onload = () => { im.dataset.d = im.naturalWidth; });
   }
-  entryNumber().then(n => { $('#no2').textContent = noText(n); $('#no4').textContent = `입장 번호 ${noText(n)}`; $('#tser').textContent = `No.${noText(n)}`; });
+  (S.noP = S.noP || entryNumber()).then(n => { $('#no2').textContent = noText(n); $('#no4').textContent = `입장 번호 ${noText(n)}`; $('#tser').textContent = `No.${noText(n)}`; });
 }
 {
   const s = $('#s02'), env = $('#env'), letter = $('#letter');
@@ -116,6 +117,8 @@ function start02(){
     const ex = $('#expand'); await wait(350); ex.style.opacity = 1;
     await wait(800); show('s03'); prep03(); const pt = $('#paperTilt'); pt.classList.remove('arrive'); void pt.offsetWidth; pt.classList.add('arrive'); ex.style.opacity = 0;
   };
+  window.__envReset = () => { opened = false; env.classList.remove('opening', 'opened'); letter.removeAttribute('style');
+    for (const el of env.querySelectorAll('#envFront,.eback,#flapUp,#envShadow')) el.removeAttribute('style'); $('#expand').style.opacity = 0; };
   env.addEventListener('click', open);
   env.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') open(); });
 }
@@ -1050,4 +1053,25 @@ function fillCard(e){
   document.querySelector('#grunge').style.backgroundImage = `url(${c.toDataURL()})`;
 
 }
+
+// ═════ 모든 장면의 '뒤로' ═════
+$('#back2').addEventListener('click', async e => { e.stopPropagation(); await fadeTo('s01', 'white', 600, 200); window.__eyeReset(); });
+$('#back2').addEventListener('pointerdown', e => e.stopPropagation());
+const sync3 = () => { $('#back3').textContent = $('#paper').classList.contains('flip') ? '← 안내서로' : '← 초대장으로'; };
+$('#fold').addEventListener('click', () => setTimeout(sync3, 0));
+$('#back3').addEventListener('click', async () => {
+  if ($('#paper').classList.contains('flip')){ $('#paper').classList.remove('flip'); sync3(); return; }
+  await fadeTo('s02', 'white', 600, 200); window.__envReset(); });
+$('#backC').addEventListener('click', async () => { charRun = false; entering = false;
+  $('#stamp').classList.remove('on'); $('#paper').classList.remove('fold'); $('#paper').classList.add('flip'); sync3();
+  await fadeTo('s03', 'white', 600, 200); });
+const sync5 = () => { $('#back5').textContent = SP.mode === 'land' ? '← 기억 다시 고르기' : '← 꿈 정령으로'; };
+$('#next5').addEventListener('click', () => setTimeout(sync5, 0));
+$('#back7').addEventListener('click', () => setTimeout(sync5, 900));
+$('#back5').addEventListener('click', async () => {
+  if (SP.mode === 'land'){ start05(); SP.camT -= 3; sync5(); return; }
+  SP.run = false; await fadeTo('sChar', 'white', 600, 200); startChar(); });
+$('#charGo').addEventListener('click', () => setTimeout(sync5, 1100));
+$('#back11').addEventListener('click', async () => { await fadeTo('s07', 'white', 600, 200); Street.start(); Snd.street(true); });
+
 }
