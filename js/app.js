@@ -844,8 +844,14 @@ function fillCard(e){
     (d.visits || []).forEach(id => { const u = id === 'mine' ? safeUrl(d.sign) : `assets/sg/${id}.png`; if (!u) return; const im = new Image(); im.src = u; im.alt = emoName(id); im.title = emoName(id); ps.appendChild(im); });
     if (!ps.children.length) ps.textContent = '들어간 꿈 간판이 없습니다';
     const pr = $('#pRec'); if (safeUrl(d.rec)){ pr.src = safeUrl(d.rec); pr.hidden = false; } else pr.hidden = true;
+    $('#pDiary').hidden = d.uid !== W.uid && !myKeys.has(d.key); $('#pDiary').dataset.night = d.night || '';
     paintPanel(); $('#wPanel').classList.add('on'); flyTo(key); markSeen(d);
   }
+  // 나의 가게 안으로: 꿈 일기장이 열림 (같은 주소 아래라서 그날 밤의 조각을 그대로 읽음)
+  $('#pDiary').addEventListener('click', async () => {
+    const f = $('#diaryFrame'); Snd.paper(); veil.classList.remove('black'); veil.style.transitionDuration = '700ms'; veil.classList.add('show'); await wait(750);
+    f.src = `diary/index.html?embed=1&night=${encodeURIComponent($('#pDiary').dataset.night || '')}`; f.hidden = false; await wait(400); veil.classList.remove('show'); });
+  addEventListener('message', async e => { if (e.data !== 'diary:close') return; const f = $('#diaryFrame'); veil.classList.add('show'); await wait(750); f.hidden = true; f.src = 'about:blank'; veil.classList.remove('show'); });
   function paintPanel(){
     if (!openKey) return; const d = W.dreams.find(q => q.key === openKey); if (!d) return; const mine = d.uid === W.uid;
     const st = W.stars[openKey] || [], on = st.includes(W.uid);
@@ -938,7 +944,7 @@ function fillCard(e){
     if (!pending || keptKey) return; const btn = $('#kSave'); btn.disabled = true; saveNight(($('#kNote').value || '').trim());
     pending.note = $('#kNote').value.trim().slice(0, 40);
     await W.ready;
-    const entry = { ...pending }; delete entry._rec; delete entry._sign;
+    const entry = { ...pending }; delete entry._rec; delete entry._sign; entry.night = +S.slept;
     entry.rec = await putImage(pending._rec, 'image/jpeg'); entry.sign = pending._sign ? await putImage(pending._sign, 'image/png') : '';
     let ok = true;
     if (W.shared && W.writable){
