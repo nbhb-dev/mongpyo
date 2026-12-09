@@ -46,7 +46,7 @@ window.Gen = (() => {
   const blob = (th, s) => 1 + .18*Math.sin(2*th + s) + .1*Math.sin(3*th - s*1.3) + .05*Math.sin(5*th + s*.7);
   // kind 0 원 · 1 삼각형 · 2 비정형 / spike: 뾰족하게 (원→네 갈래 별, 삼각형·비정형→여러 갈래 가시)
   // 형태소 안의 변주 (간판마다 하나씩 정해짐): 원 → 원·고리·물방울·몽글 / 삼각형 → 삼각형·조각·연 / 비정형 → 덩어리·꽃잎·구름
-  let VAR = ['circle', 'tri', 'blob'], RULE = 'nonzero';
+  let VAR = ['circle', 'tri', 'blob'], RULE = 'nonzero', FILLM = 'linear', SPK = { n0: 4, n1: 9, sharp: 9, core: .22, twist: 0, curl: 3, jag: .4 };
   function piece(c, x, y, R, kind, seed, o = {}){
     const sx = o.sx || 1, sy = o.sy || 1, rot = o.rot || 0, spike = o.spike || 0, vr = VAR[kind];
     RULE = 'nonzero'; c.beginPath();
@@ -64,10 +64,14 @@ window.Gen = (() => {
         if (vr === 'bump') r = .86 + .16*Math.abs(Math.sin(th*3 + seed));
         if (vr === 'cloud') r = .8 + .2*Math.pow(Math.abs(Math.sin(th*2.5 + seed)), .6);
         if (vr === 'kite') r = 1.05/(Math.abs(Math.cos(th))*1.35 + Math.abs(Math.sin(th))*.8);
+        if (vr === 'oval') r = 1/Math.sqrt(Math.pow(Math.cos(th)/1.25, 2) + Math.pow(Math.sin(th)/.72, 2));
+        if (vr === 'flower') r = .72 + .28*Math.abs(Math.cos(th*2.5 + seed));
+        if (vr === 'wave') r = .9 + .1*Math.sin(th*7 + seed);
+        if (vr === 'fan') r = Math.min(tri(th)*.92, 1.35)*(.8 + .2*Math.cos(th*3));
         if (vr === 'shard') r = Math.min(tri(th)*.92, 1.35)*(1 + .5*Math.pow(Math.abs(Math.sin(th)), 3));
       }
-      if (spike){ const n = kind === 0 ? 4 : 9 + Math.floor(rnd(seed)*5), p = Math.abs(Math.cos(th*n/2 + seed*.3));
-        r *= kind === 0 ? (.22 + .78*Math.pow(p, 9)) * 1.25 : (.45 + .9*Math.pow(p, 14)*(.6 + .4*rnd(Math.floor((th*n/2 + seed*.3)/Math.PI)+seed))); }
+      if (spike){ const n = kind === 0 ? SPK.n0 : SPK.n1 + Math.floor(rnd(seed)*5), tw = th + Math.sin(th*SPK.curl)*SPK.twist, p = Math.abs(Math.cos(tw*n/2 + seed*.3));
+        r *= kind === 0 ? (SPK.core + (1 - SPK.core)*Math.pow(p, SPK.sharp)) * 1.25 : (SPK.core*1.8 + .9*Math.pow(p, SPK.sharp*1.5)*(1 - SPK.jag + SPK.jag*rnd(Math.floor((tw*n/2 + seed*.3)/Math.PI)+seed))); }
       const px = Math.cos(th)*r*R*sx, py = Math.sin(th)*r*R*sy;
       const qx = px*Math.cos(rot) - py*Math.sin(rot), qy = px*Math.sin(rot) + py*Math.cos(rot);
       i ? c.lineTo(x+qx, y+qy) : c.moveTo(x+qx, y+qy);
@@ -76,8 +80,11 @@ window.Gen = (() => {
     if (!spike && vr === 'ring'){ const ri = R*.5; c.moveTo(x + ri*sx, y); c.ellipse(x, y, ri*sx, ri*sy, rot, 0, Math.PI*2, true); RULE = 'evenodd'; }
   }
   function fill(c, x, y, R, A, B, alpha, seed){
-    const ang = rnd(seed)*Math.PI*2, g = c.createLinearGradient(x - Math.cos(ang)*R, y - Math.sin(ang)*R, x + Math.cos(ang)*R, y + Math.sin(ang)*R);
-    g.addColorStop(0, rgba(A, alpha)); g.addColorStop(.55, rgba(B, alpha*.8)); g.addColorStop(1, rgba(B, alpha*.35));
+    const ang = rnd(seed)*Math.PI*2; let g;
+    if (FILLM === 'radial'){ g = c.createRadialGradient(x - Math.cos(ang)*R*.3, y - Math.sin(ang)*R*.3, 0, x, y, R*1.2); g.addColorStop(0, rgba(A, alpha)); g.addColorStop(.6, rgba(B, alpha*.75)); g.addColorStop(1, rgba(B, alpha*.3)); }
+    else if (FILLM === 'rim'){ g = c.createRadialGradient(x, y, 0, x, y, R*1.15); g.addColorStop(0, `rgba(255,252,253,${alpha*.9})`); g.addColorStop(.55, rgba(A, alpha*.55)); g.addColorStop(1, rgba(B, alpha)); }
+    else if (FILLM === 'split'){ g = c.createLinearGradient(x - Math.cos(ang)*R, y - Math.sin(ang)*R, x + Math.cos(ang)*R, y + Math.sin(ang)*R); g.addColorStop(0, rgba(A, alpha)); g.addColorStop(.49, rgba(A, alpha*.85)); g.addColorStop(.51, rgba(B, alpha*.7)); g.addColorStop(1, rgba(B, alpha*.4)); }
+    else { g = c.createLinearGradient(x - Math.cos(ang)*R, y - Math.sin(ang)*R, x + Math.cos(ang)*R, y + Math.sin(ang)*R); g.addColorStop(0, rgba(A, alpha)); g.addColorStop(.55, rgba(B, alpha*.8)); g.addColorStop(1, rgba(B, alpha*.35)); }
     const rule = RULE; c.fillStyle = g; c.fill(rule);
     const hx = x + Math.cos(ang + 2)*R*.35, hy = y + Math.sin(ang + 2)*R*.35, h = c.createRadialGradient(hx, hy, 0, hx, hy, R*.9);
     h.addColorStop(0, `rgba(255,255,255,${.35*alpha})`); h.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = h; c.fill(rule);
@@ -131,6 +138,18 @@ window.Gen = (() => {
       const n = 9 + Math.floor(R()*6), off = R()*tau; L.push([0, 0, .2 + R()*.06, off, .95]);
       for (let i = 0; i < n; i++){ const ang = off + i/n*tau + (R() - .5)*.3, r = .3 + R()*.4; L.push([Math.cos(ang)*r, Math.sin(ang)*r, .05 + (1 - r)*.12, ang + Math.PI/2, .95 - r*.6]); }
       return L; }
+    if (rhythm === '반복' && fam < .6){ // 벌집: 같은 조각이 촘촘히 맞물림
+      const st = .24 + R()*.06, rot = R()*tau; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++){ const ux = (i + (j % 2 ? .5 : 0))*st, uy = j*st*.87; if (Math.hypot(ux, uy) > .66) continue;
+        L.push([ux*Math.cos(rot) - uy*Math.sin(rot), ux*Math.sin(rot) + uy*Math.cos(rot), st*.42, rot, Math.hypot(ux, uy) < .3 ? .95 : .6]); }
+      return L; }
+    if (rhythm === '잔상' && fam < .62){ // 튀어 오름: 통통 튀며 지나간 자리
+      const n = 4 + Math.floor(R()*3), a0 = (R() - .5)*.6, h = .25 + R()*.2;
+      for (let i = 0; i < n; i++){ const t = i/(n - 1), u = (t - .5)*1.35, w = -Math.abs(Math.sin(t*Math.PI*(n - 1)/2))*h*(1 - t*.5) + .25;
+        L.push([u*Math.cos(a0) - w*Math.sin(a0), u*Math.sin(a0) + w*Math.cos(a0), .2 - t*.07, a0, 1 - t*.6]); }
+      return L; }
+    if (rhythm === '흐리게' && fam < .55 && fam >= .35){ // 겹친 장막: 크게 번진 층 위로 옅은 하나
+      for (let k = 0; k < 3; k++){ const ang = R()*tau, r = .1 + k*.12; L.push([Math.cos(ang)*r, Math.sin(ang)*r, .5 - k*.12, R()*3, -(.35 + k*.1)]); }
+      L.push([(R() - .5)*.3, (R() - .5)*.3, .14, R()*3, .8]); return L; }
     if (rhythm === '흐리게' && fam < .35){ // 멀어지는 줄: 안개 속으로 하나씩 흐려지며 멀어짐
       const n = 4 + Math.floor(R()*3), a0 = R()*tau;
       for (let i = 0; i < n; i++){ const t = i/(n - 1), d = (t - .3)*.9; L.push([Math.cos(a0)*d, Math.sin(a0)*d, .3 - t*.16, R()*3, t < .2 ? .92 : -(.75 - t*.4)]); }
@@ -185,9 +204,13 @@ window.Gen = (() => {
     const R = Math.min(Wd, Hd)*.36, cx = Wd/2, cy = Hd/2, T = I.tex, spin = R0()*Math.PI*2, comp = .9 + R0()*.18;
     // 간판마다 정해지는 변주: 형태소 안의 모양, 표면의 결, 바탕의 풍경, 잇는 선
     const Rv = mul(state.seed*13 + 5), pk = arr => arr[Math.floor(Rv()*arr.length)];
-    VAR = [pk(['circle', 'circle', 'ring', 'drop', 'bump']), pk(['tri', 'tri', 'shard', 'kite']), pk(['blob', 'blob', 'petal', 'cloud'])];
-    FIN = pk(['flat', 'flat', 'dots', 'lines', 'iri', 'sand']);
-    const SCAPE = pk(['glow', 'glow', 'horizon', 'rings', 'grid', 'aurora']), LINK = Rv() < .35, pts = [];
+    VAR = [pk(['circle', 'ring', 'drop', 'bump', 'oval', 'flower', 'wave']), pk(['tri', 'shard', 'kite', 'fan']), pk(['blob', 'petal', 'cloud', 'flower', 'wave'])];
+    FIN = pk(['flat', 'flat', 'dots', 'lines', 'iri', 'sand', 'iri']);
+    SPK = { n0: pk([4, 4, 5, 6, 8]), n1: pk([6, 9, 12]), sharp: 5 + Rv()*10, core: .14 + Rv()*.2, twist: Rv() < .4 ? .15 + Rv()*.35 : 0, curl: 2 + Math.floor(Rv()*4), jag: Rv()*.6 };
+    FILLM = pk(['linear', 'linear', 'radial', 'rim', 'split']);
+    const SCAPE = pk(['glow', 'glow', 'aurora', 'bloom', 'mist', 'dusk', 'bokeh']), ROT = pk([0, 0, 0, 0, 2, 3]), pts = [];
+    const JIT = Rv() < .4 ? .25 + Rv()*.35 : 0, SZ = pk([1, 1, .82, 1.18]), MIRROR = Rv() < .18, DUO = Rv() < .25;
+    if (DUO){ const a0 = cols[0], b0 = cols[1]; for (let i = 0; i < cols.length; i++) cols[i] = i % 2 ? b0 : a0; }
     const wM = [smooth(.15,.45,v), smooth(-.15,-.45,v), 0]; wM[2] = Math.max(0, 1 - wM[0] - wM[1]);
     const hi = smooth(.47,.53,a), ps = smooth(-.03,.03,v);
     const wR = { '잔상': hi*ps, '충돌': hi*(1-ps), '반복': (1-hi)*ps, '흐리게': (1-hi)*(1-ps) };
@@ -197,24 +220,25 @@ window.Gen = (() => {
     c.save(); c.beginPath(); c.arc(cx, cy, R*1.0, 0, Math.PI*2); c.clip();
     for (let i = 0; i < 2 + Math.floor(R0()*2); i++){ const t = R0()*6.28, d = R*(.2 + R0()*.4); glow(c, cx + Math.cos(t)*d, cy + Math.sin(t)*d, R*(.6 + R0()*.5), cols[(i + 1) % cols.length], .16 + R0()*.14); }
     // 바탕의 풍경
-    if (SCAPE === 'horizon'){ const hy = cy + R*(.05 + Rv()*.3), g = c.createLinearGradient(0, cy - R, 0, cy + R); g.addColorStop(0, rgba(cols[1], .0)); g.addColorStop((hy - cy + R)/(2*R), rgba(cols[1], .22)); g.addColorStop(1, rgba(cols[2], .1)); c.fillStyle = g; c.fillRect(cx - R, cy - R, 2*R, 2*R);
-      c.strokeStyle = 'rgba(143,122,134,.3)'; c.lineWidth = Math.max(.6, R*.005); c.beginPath(); c.moveTo(cx - R, hy); c.lineTo(cx + R, hy); c.stroke(); }
-    else if (SCAPE === 'rings'){ const ox = cx + (Rv() - .5)*R*.6, oy = cy + (Rv() - .5)*R*.6; c.strokeStyle = 'rgba(143,122,134,.14)'; c.lineWidth = Math.max(.6, R*.005);
-      for (let k = 1; k < 9; k++){ c.beginPath(); c.arc(ox, oy, R*k*.17, 0, 6.29); c.stroke(); } }
-    else if (SCAPE === 'grid'){ const st = R*(.1 + Rv()*.06); c.fillStyle = 'rgba(143,122,134,.2)'; for (let u = cx - R; u <= cx + R; u += st) for (let w = cy - R; w <= cy + R; w += st){ c.beginPath(); c.arc(u, w, Math.max(.6, R*.007), 0, 6.29); c.fill(); } }
+    if (SCAPE === 'bokeh'){ c.save(); c.filter = `blur(${R*.03}px)`; for (let k = 0; k < 8 + Math.floor(Rv()*8); k++){ const t = Rv()*6.28, d = Math.sqrt(Rv())*R*.95, r = R*(.04 + Rv()*.1); c.fillStyle = rgba(cols[k % cols.length], .12 + Rv()*.14); c.beginPath(); c.arc(cx + Math.cos(t)*d, cy + Math.sin(t)*d, r, 0, 6.29); c.fill(); } c.restore(); }
+    else if (SCAPE === 'bloom'){ const ox = cx + (Rv() - .5)*R*.5, oy = cy + (Rv() - .5)*R*.5; glow(c, ox, oy, R*.95, cols[0], .28); glow(c, ox, oy, R*.45, '#FFFFFF', .55); }
+    else if (SCAPE === 'mist'){ c.save(); c.filter = `blur(${R*.1}px)`; for (let k = 0; k < 5; k++){ const t = Rv()*6.28, d = R*Rv()*.7; c.fillStyle = rgba(cols[k % cols.length], .14 + Rv()*.1); c.beginPath(); c.ellipse(cx + Math.cos(t)*d, cy + Math.sin(t)*d, R*(.3 + Rv()*.3), R*(.15 + Rv()*.15), Rv()*3, 0, 6.29); c.fill(); } c.restore(); }
+    else if (SCAPE === 'dusk'){ const g = c.createLinearGradient(cx, cy - R, cx, cy + R); g.addColorStop(0, rgba(cols[1 % cols.length], .2)); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, rgba(cols[0], .22)); c.fillStyle = g; c.fillRect(cx - R, cy - R, 2*R, 2*R); }
     else if (SCAPE === 'aurora'){ c.save(); c.filter = `blur(${R*.08}px)`; for (let k = 0; k < 2; k++){ const y0 = cy + (Rv() - .5)*R*.8, amp = R*(.08 + Rv()*.1), ph = Rv()*6; c.beginPath();
         for (let i = 0; i <= 40; i++){ const u = i/40, px = cx - R + u*2*R, py = y0 + Math.sin(u*6 + ph)*amp; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.strokeStyle = rgba(cols[(k + 2) % cols.length], .45); c.lineWidth = R*.16; c.stroke(); } c.restore(); }
-    const lines = [Math.floor(R0()*5)]; if (R0() < .45) lines.push((lines[0] + 1 + Math.floor(R0()*4)) % 5);
-    lines.filter(k => k < 4).forEach(k => hairline(c, cx, cy, R, k, '#8F7A86', R0));
+    const lines = R0() < .55 ? [4] : [];   // 선 장식은 쓰지 않고, 반짝임만
 
     for (const rh of Object.keys(wR)){ const wr = wR[rh]; if (wr < .03) continue;
       const Rl = mul(state.seed + rh.charCodeAt(0)*131);
-      const LL = layout(rh, v, a, Rl), ext = Math.max(...LL.map(([x0, y0, s0]) => Math.hypot(x0, y0) + s0*1.1)), fit = Math.min(1, .9/(ext*comp));
+      let LL0 = layout(rh, v, a, Rl); if (MIRROR) LL0 = LL0.map(([x0, y0, s0, r0, a0]) => [x0*.55 + .22, y0, s0*.8, r0, a0]).flatMap(q => [q, [-q[0], q[1], q[2], Math.PI - q[3], q[4]]]);
+      if (ROT && !MIRROR){ const base = LL0.map(([x0, y0, s0, r0, a0]) => [x0*.6, y0*.6, s0*.68, r0, a0]); LL0 = [];   // 돌려 겹치기: 두 갈래·세 갈래 대칭
+        for (let q = 0; q < ROT; q++){ const an = q*Math.PI*2/ROT; base.forEach(([x0, y0, s0, r0, a0]) => LL0.push([x0*Math.cos(an) - y0*Math.sin(an), x0*Math.sin(an) + y0*Math.cos(an), s0, r0 + an, a0])); } }
+      const LL = LL0, ext = Math.max(...LL.map(([x0, y0, s0]) => Math.hypot(x0, y0) + s0*1.1)), fit = Math.min(1, .9/(ext*comp));
       LL.map(([x0, y0, s0, r0, a0]) => [x0*fit, y0*fit, s0*fit, r0, a0]).forEach(([ux0, uy0, us, rot, al], i) => {
         const Rp = mul(state.seed*7 + i*977 + rh.charCodeAt(0));
         const ux = (ux0*Math.cos(spin) - uy0*Math.sin(spin))*comp, uy = (ux0*Math.sin(spin) + uy0*Math.cos(spin))*comp;
         const pick = Rp(), k = pick < wM[0] ? 0 : pick < wM[0] + wM[1] ? 1 : 2;
-        const x = cx + ux*R, y = cy + uy*R; if (al > 0) pts.push([x, y]); let r = us*R*(.9 + Rp()*.2), o = { rot: rot + spin, sx:1, sy:1, spike: T === '뾰족하게' ? 1 : 0 };
+        const jx = JIT ? (Rp() - .5)*JIT*R*.25 : 0, jy = JIT ? (Rp() - .5)*JIT*R*.25 : 0, x = cx + ux*R + jx, y = cy + uy*R + jy; let r = us*R*SZ*(.9 + Rp()*.2)*(JIT ? .8 + Rp()*.45 : 1), o = { rot: rot + spin, sx:1, sy:1, spike: T === '뾰족하게' ? 1 : 0 };
         if (k === 1){ o.sy = .85 + Rp()*.5; }               // 삼각형 비율이 조금씩 다름
         const bs = 1.3 + v + Rp()*6;                         // 비정형 윤곽이 조각마다 다름
         let alpha = Math.abs(al)*wr; const blurred = al < 0;
@@ -243,10 +267,6 @@ window.Gen = (() => {
       for (let i = 0; i <= 50; i++){ const u = i/50, px = cx - R*.7 + u*R*1.4, py = y0 + Math.sin(u*Math.PI*2 + ph)*R*.1 - R*.05*Math.cos(u*Math.PI*4); i ? c.lineTo(px, py) : c.moveTo(px, py); }
       for (let i = 50; i >= 0; i--){ const u = i/50, px = cx - R*.7 + u*R*1.4, py = y0 + Math.sin(u*Math.PI*2 + ph)*R*.1 + R*.07*Math.cos(u*Math.PI*4); c.lineTo(px, py); }
       c.closePath(); fill(c, cx, y0, R*.7, cols[0], cols[2], .8, 77); c.restore(); }
-    // 잇는 선: 조각들을 별자리처럼 가는 선으로 이음
-    if (LINK && pts.length > 2){ c.save(); c.strokeStyle = 'rgba(143,122,134,.4)'; c.lineWidth = Math.max(.6, R*.005); c.setLineDash([R*.02, R*.025]);
-      const ord = pts.slice().sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx)); c.beginPath(); ord.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
-      c.setLineDash([]); c.fillStyle = 'rgba(255,255,255,.95)'; ord.forEach(p => { c.beginPath(); c.arc(p[0], p[1], Math.max(1, R*.012), 0, 6.29); c.fill(); }); c.restore(); }
     // 위에 얹는 가는 결 (반짝임 등)
     lines.filter(k => k === 4).forEach(k => hairline(c, cx, cy, R, k, '#8F7A86', R0));
     // 작은 방울: 수와 자리가 사람마다 다름

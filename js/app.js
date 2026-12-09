@@ -6,7 +6,9 @@ const veil = $('#veil');
 let dbP = null, dlP = null;
 try { if (window.claude && claude.use){ dbP = claude.use('db'); dlP = claude.use('downloads'); } } catch(e) {}
 
-function show(id){ document.querySelectorAll('.scene').forEach(s => s.classList.toggle('on', s.id === id)); }
+function show(id){ document.querySelectorAll('.scene').forEach(s => { const on = s.id === id; if (on && !s.classList.contains('on')){ s.classList.add('entering'); clearTimeout(s._ent); s._ent = setTimeout(() => s.classList.remove('entering'), 1600); } s.classList.toggle('on', on); }); }
+// 버튼을 누른 자리에서 빛이 번지는 잔물결
+document.addEventListener('pointerdown', e => { const b = e.target.closest('.btn'); if (!b || b.disabled) return; const r = b.getBoundingClientRect(), k = r.width/b.offsetWidth || 1, d = document.createElement('i'); d.className = 'rip'; d.style.left = (e.clientX - r.left)/k + 'px'; d.style.top = (e.clientY - r.top)/k + 'px'; b.appendChild(d); setTimeout(() => d.remove(), 750); });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function fadeTo(id, color='white', inMs=700, hold=200){
   veil.classList.toggle('black', color === 'black'); veil.style.transitionDuration = inMs+'ms'; veil.classList.add('show');
@@ -90,7 +92,7 @@ function start02(){
     L.innerHTML = BUB2.map(([x,y,id]) => `<img class="bub" data-id="${id}" src="assets/fig/b_${id}.png" alt="" style="left:${x}px;top:${y}px">`).join('');
     L.querySelectorAll('img').forEach(im => im.onload = () => { im.dataset.d = im.naturalWidth; });
   }
-  entryNumber().then(n => { $('#no2').textContent = noText(n); $('#no4').textContent = `입장 번호 ${noText(n)}`; });
+  entryNumber().then(n => { $('#no2').textContent = noText(n); $('#no4').textContent = `입장 번호 ${noText(n)}`; $('#tser').textContent = `No.${noText(n)}`; });
 }
 {
   const s = $('#s02'), env = $('#env'), letter = $('#letter');
@@ -112,13 +114,18 @@ function start02(){
     letter.style.zIndex = 6; letter.style.transition = 'transform 1.1s cubic-bezier(.5,0,.2,1)'; letter.style.transform = 'translateY(30px) rotate(0deg) scale(3.2)';
     for (const el of env.querySelectorAll('#envFront,.eback,#flapUp,#envShadow')){ el.style.transition = 'transform 1s cubic-bezier(.5,0,.3,1), opacity .9s'; el.style.opacity = 0; el.style.transform = 'translateY(140px)'; }
     const ex = $('#expand'); await wait(350); ex.style.opacity = 1;
-    await wait(800); show('s03'); prep03(); ex.style.opacity = 0;
+    await wait(800); show('s03'); prep03(); const pt = $('#paperTilt'); pt.classList.remove('arrive'); void pt.offsetWidth; pt.classList.add('arrive'); ex.style.opacity = 0;
   };
   env.addEventListener('click', open);
   env.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') open(); });
 }
 
 // ═════ 03 · 04 안내서 / 입장권 ═════
+// 안내서: 마우스를 따라 종이가 살짝 기울고 빛이 미끄러짐
+{ const s3 = $('#s03'), pt = $('#paperTilt');
+  s3.addEventListener('pointermove', e => { const r = pt.getBoundingClientRect(), u = (e.clientX - r.left)/r.width - .5, w = (e.clientY - r.top)/r.height - .5;
+    pt.style.transform = `rotateY(${(u*7).toFixed(2)}deg) rotateX(${(-w*5).toFixed(2)}deg)`; document.querySelectorAll('#paper .face').forEach(f => f.style.setProperty('--sh', `${(u*160 - 20).toFixed(0)}%`)); });
+  s3.addEventListener('pointerleave', () => { pt.style.transform = ''; }); }
 function prep03(){
   const d = S.slept = new Date(), h = d.getHours();
   $('#tdate').textContent = `${d.getFullYear()}. ${pad2(d.getMonth()+1)}. ${pad2(d.getDate())}`;
@@ -502,7 +509,7 @@ function fillCard(e){
     P.forEach(([x,y],i) => { if (i > last + 1) return; if (!i) return c.moveTo(x,y); if (i === last + 1){ const [px,py] = P[i-1]; c.lineTo(px + (x-px)*f, py + (y-py)*f); } else c.lineTo(x,y); }); c.stroke();
     if (prog != null && last + 1 < P.length && P[last]){ const [px,py] = P[last], [x,y] = P[last+1]; c.fillStyle = 'rgba(152,125,141,.35)'; c.beginPath(); c.arc(px + (x-px)*f, py + (y-py)*f, 13, 0, 7); c.fill(); }
     P.forEach(([x,y,n], i) => { if (i > last) return; const pop = prog != null && i === last ? Math.min(1, f*4) : 1; c.globalAlpha = pop; c.fillStyle = labels ? '#987D8D' : P[i][3]; c.beginPath(); c.arc(x, y, (labels ? 9 : 5)*(.6 + .4*pop), 0, 7); c.fill(); c.globalAlpha = 1;
-      if (labels){ c.font = '700 16px "Noto Serif KR",serif'; c.textAlign = 'center'; c.fillText(n, x, y + 30); } });
+      if (labels){ c.font = '700 16px "Pretendard Variable",Pretendard,sans-serif'; c.textAlign = 'center'; c.fillText(n, x, y + 30); } });
   }
   // 여정표의 '꿈의 경로' 점: 감정 색을 살짝 반영 (기본 보라와 섞음) — 왼쪽 큰 지도는 그대로 보라
   const mix = (h1, h2, k) => { const a = [1,3,5].map(i => parseInt(h1.slice(i, i+2), 16)), b = [1,3,5].map(i => parseInt(h2.slice(i, i+2), 16));
@@ -557,7 +564,7 @@ function fillCard(e){
     const c = $('#rec11'), x = c.getContext('2d'), K = 2; c.width = 431*K; c.height = 759*K; x.scale(K,K);
     x.fillStyle = '#fff'; x.fillRect(0,0,431,759);
     x.strokeStyle = '#8F7A86'; x.setLineDash([1.5,2.5]); x.lineWidth = 1.2; x.strokeRect(.75,.75,429.5,757.5); x.setLineDash([]);
-    const T = (t, X, Y, size, w, col, al='left') => { x.font = `${w} ${size}px "Noto Serif KR",serif`; x.fillStyle = col; x.textAlign = al; x.textBaseline = 'top'; x.fillText(t, X, Y); };
+    const T = (t, X, Y, size, w, col, al='left') => { x.font = `${w} ${size}px "Pretendard Variable",Pretendard,sans-serif`; x.fillStyle = col; x.textAlign = al; x.textBaseline = 'top'; x.fillText(t, X, Y); };
     T('꿈 여정표', 216, 39, 24, 700, '#987D8D', 'center');
     T(`입장 번호 ${String(S.no||0).padStart(4,'0')}`, 216, 87, 12, 900, '#777', 'center');
     x.strokeStyle = '#D9D9D9'; x.setLineDash([3,3]); x.beginPath(); x.moveTo(27,124.5); x.lineTo(406,124.5); x.stroke(); x.setLineDash([]);
@@ -739,7 +746,7 @@ function fillCard(e){
       // 빈 가게: 진열창을 종이로 가려 둠
       x.fillStyle = 'rgba(236,235,236,.95)'; x.fillRect(Wn[0], Wn[1], Wn[2], Wn[3]);
       x.strokeStyle = 'rgba(120,114,108,.25)'; x.lineWidth = 1; for (let k = 1; k < 4; k++){ x.beginPath(); x.moveTo(Wn[0] + Wn[2]*k/4 + (k % 2 ? 3 : -2), Wn[1]); x.lineTo(Wn[0] + Wn[2]*k/4, Wn[1] + Wn[3]); x.stroke(); }
-      const done = paper(Wn[0] + Wn[2]/2, Wn[1] + Wn[3]*.42, 70, 34, .02, true); x.font = '700 11px "Noto Serif KR",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#6f666b'; x.fillText('빈 가게', 0, 1); done();
+      const done = paper(Wn[0] + Wn[2]/2, Wn[1] + Wn[3]*.42, 70, 34, .02, true); x.font = '700 11px "Pretendard Variable",Pretendard,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#6f666b'; x.fillText('빈 가게', 0, 1); done();
       return;
     }
     dreamWindow(x, d, Wn[0], Wn[1], Wn[2], Wn[3], t, hv);
@@ -748,10 +755,10 @@ function fillCard(e){
     // 진열창 안: 여정표와 한 줄 쪽지를 유리 안쪽에 붙여 둠
     const rec = img(d.rec), gx = Wn[0], gy = Wn[1], gw = Wn[2], gh = Wn[3];
     if (rec){ const h = Math.min(gh*.62, 86), w = h*rec.width/rec.height; x.save(); x.translate(gx + 12 + w/2, gy + gh - h/2 - 12); x.rotate(-.04); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(-w/2 + 3, -h/2 + 4, w, h); x.drawImage(rec, -w/2, -h/2, w, h); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(-10, -h/2 - 5, 20, 9); x.restore(); }
-    { x.font = '700 11px "Noto Serif KR",serif'; const nw = Math.min(112, gw*.42), lines = d.note ? wrapText(x, d.note, nw - 18).slice(0, 4) : ['말없이', '맡긴 꿈'], nh = 22 + lines.length*16 + 14;
+    { x.font = '700 11px "Pretendard Variable",Pretendard,sans-serif'; const nw = Math.min(112, gw*.42), lines = d.note ? wrapText(x, d.note, nw - 18).slice(0, 4) : ['말없이', '맡긴 꿈'], nh = 22 + lines.length*16 + 14;
       const cx = gx + gw - nw/2 - 12, cy = gy + gh - nh/2 - 12; const done = paper(cx, cy, nw, nh, .035, true);
       x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#4a4246'; lines.forEach((l, i) => x.fillText(l, -nw/2 + 9, -nh/2 + 12 + i*16));
-      x.font = '700 9px "Noto Serif KR",serif'; x.fillStyle = 'rgba(74,66,70,.55)'; x.fillText(d.date || '', -nw/2 + 9, nh/2 - 16); done(); }
+      x.font = '700 9px "Pretendard Variable",Pretendard,sans-serif'; x.fillStyle = 'rgba(74,66,70,.55)'; x.fillText(d.date || '', -nw/2 + 9, nh/2 - 16); done(); }
     // 유리 반사 한 줄
     x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.moveTo(gx + gw*.2, gy); x.lineTo(gx + gw*.4, gy); x.lineTo(gx + gw*.18, gy + gh); x.lineTo(gx - 0, gy + gh); x.closePath(); x.fill();
     // 전구 줄 (전구 켜기): 간판판 바로 아래
@@ -762,7 +769,7 @@ function fillCard(e){
       if (on){ const rg = x.createRadialGradient(px, py, 0, px, py, 22); rg.addColorStop(0, 'rgba(255,244,222,.95)'); rg.addColorStop(1, 'rgba(255,244,222,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, py, 22, 0, 7); x.fill(); }
       x.fillStyle = on ? '#FFF6E6' : 'rgba(90,85,90,.9)'; x.beginPath(); x.arc(px, py, 3.6, 0, 7); x.fill(); }
     // 간판판에 칠한 이름
-    x.font = '900 15px "Noto Serif KR",serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '900 15px "Pretendard Variable",Pretendard,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
     const nm = mine ? `${d.name} (나의 꿈)` : d.name, fy = F[1] + F[3]/2 + 1;
     x.fillStyle = sh.dark ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.35)'; x.fillText(nm, sx + 1, fy + 1);
     x.fillStyle = sh.dark ? 'rgba(232,228,224,.9)' : 'rgba(58,52,56,.88)'; x.fillText(nm, sx, fy);
@@ -816,7 +823,7 @@ function fillCard(e){
     for (const pr of W.peers){ const tx = pr.state.x; pr.pos = pr.pos == null ? tx : pr.pos + (tx - pr.pos)*.08; const px = pr.pos - cam.x + 665; pr.sx = px;
       if (px < L0 - 60 || px > R0v + 60) continue; const near = Math.abs(px - 665) < 230; if (near) nearTok = pr.state.tok;
       drawCharacter(x, 'ghost', px, GROUND + 22, t, { look: pr.state.look, name: pr.state.name, head: peerHead(pr.state), vel: tx - pr.pos, glow: near || hoverPeer === pr.state.tok });
-      if (near){ x.font = '700 12px "Noto Serif KR",serif'; x.textAlign = 'center'; x.fillStyle = `rgba(152,125,141,${.6 + Math.sin(t*3)*.3})`; x.fillText('마주쳤습니다', px, GROUND + 70); } }
+      if (near){ x.font = '700 12px "Pretendard Variable",Pretendard,sans-serif'; x.textAlign = 'center'; x.fillStyle = `rgba(152,125,141,${.6 + Math.sin(t*3)*.3})`; x.fillText('마주쳤습니다', px, GROUND + 70); } }
     // 가까이 다가가면 그 사람의 꿈으로 들어갈 수 있게 열림 (한 번 만날 때마다 한 번)
     if (nearTok && nearTok !== metTok && !drag){ metTok = nearTok; const pr = W.peers.find(q => q.state.tok === nearTok); if (pr && !openKey) openWave(pr); }
     if (!nearTok && metTok){ metTok = null; }

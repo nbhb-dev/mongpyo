@@ -6,15 +6,15 @@
 <title>몽표 夢標</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 피그마 프레임(1330×900)을 그대로 옮긴 무대(.stage) — 화면은 1440×900 기준으로 맞추고 배경만 좌우로 넓게. 좌표·크기·글자는 피그마 레이어 값.
-   글꼴: 피그마 Source Han Serif K = Noto Serif KR (Heavy 900 / Bold 700 / SemiBold 600) */
+   글꼴: Pretendard (Black 900 / Bold 700 / SemiBold 600) */
 :root{--k:1;--mauve:#987D8D;--gray:#777;--paper:#FFFCFD}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#fff;overflow:hidden}
-body{font-family:"Noto Serif KR","Source Han Serif K",serif;color:var(--gray);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;touch-action:none}
+body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.01em;color:var(--gray);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;touch-action:none}
 button{font-family:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--mauve);outline-offset:3px}
 p{margin:0}
@@ -152,7 +152,28 @@ p{margin:0}
 /* 03·04 안내서 / 입장권 */
 #s03{background:#fff}
 #s03 .stage{perspective:2400px}
-#paper{left:320px;top:60px;width:691px;height:781px;transform-style:preserve-3d;transition:transform 1.3s cubic-bezier(.5,0,.3,1)}
+#paperTilt{left:320px;top:60px;width:691px;height:781px;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+#paperTilt.arrive{animation:paperIn 1.4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes paperIn{from{opacity:0;translate:0 70px;rotate:-2.5deg;filter:blur(6px)}to{opacity:1;translate:0 0;rotate:0deg;filter:none}}
+#paper{position:absolute;left:0;top:0;width:691px;height:781px;transform-style:preserve-3d;transition:transform 1.3s cubic-bezier(.5,0,.3,1)}
+.face{box-shadow:0 30px 60px -30px rgba(120,90,110,.35),0 4px 12px rgba(120,90,110,.08)}
+.face::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 62%);transform:translateX(var(--sh,-60%));transition:transform .4s}
+.pdeco{position:absolute;left:0;top:0;pointer-events:none}
+.pglow img{position:absolute;opacity:.55;pointer-events:none;animation:pfloat 6s ease-in-out infinite alternate}
+.pglow img:nth-child(2){animation-delay:-2s}.pglow img:nth-child(3){animation-delay:-4s}.pglow img:nth-child(4){animation-delay:-1s}
+@keyframes pfloat{from{translate:0 0;rotate:-4deg}to{translate:0 -8px;rotate:4deg}}
+.pcrest{left:345px;top:72px;font-size:11px;font-weight:900;letter-spacing:.5em;color:transparent;background:linear-gradient(100deg,#b897aa,#f1e5ec 45%,#b38fa3 60%,#d8c4cf);-webkit-background-clip:text;background-clip:text}
+.porn{position:absolute;pointer-events:none}
+.pseal{position:absolute;left:313px;top:672px;transform:rotate(-8deg);filter:drop-shadow(0 3px 3px rgba(120,60,90,.25))}
+#back{-webkit-mask:radial-gradient(circle at 0 440px,transparent 15px,#000 15.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 440px,transparent 15px,#000 15.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 440px,transparent 15px,#000 15.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 440px,transparent 15px,#000 15.5px) right/51% 100% no-repeat}
+.tperf{position:absolute;left:24px;right:24px;top:438px;height:4px;background:radial-gradient(circle,rgba(152,125,141,.45) 1.4px,transparent 1.8px) 0 0/10px 4px repeat-x}
+.holo{position:absolute;right:56px;top:88px;width:48px;height:48px;border-radius:50%;background:conic-gradient(from 30deg,#FAC2E2,#FBDDB7,#C3E8BE,#AADBE5,#C9B6F0,#FAC2E2);box-shadow:inset 0 0 0 2px rgba(255,255,255,.7),0 2px 5px rgba(120,90,110,.18);display:grid;place-items:center;overflow:hidden;animation:holo 6s linear infinite}
+.holo::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.8) 50%,transparent 70%);animation:sheen2 3s ease-in-out infinite}
+.holo span{font-size:20px;font-weight:900;color:rgba(255,255,255,.95);text-shadow:0 1px 2px rgba(120,90,110,.35);position:relative;z-index:1}
+@keyframes holo{to{filter:hue-rotate(360deg)}}
+@keyframes sheen2{0%,40%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.tbar{position:absolute;left:520px;top:640px;width:120px;height:40px;background:repeating-linear-gradient(90deg,#8F7A86 0 1px,transparent 1px 3px,#8F7A86 3px 5px,transparent 5px 6px,#8F7A86 6px 7px,transparent 7px 10px);opacity:.55}
+.tser{position:absolute;left:520px;top:686px;width:120px;text-align:center;font-size:10px;font-weight:700;letter-spacing:.15em;color:#A99AA2}
 #paper.flip{transform:rotateY(180deg)}
 #paper.fold{transition:transform 1s cubic-bezier(.6,0,.3,1),opacity 1s .4s;transform:rotateY(180deg) rotateX(-75deg) scale(.5);opacity:0}
 #paper.fold #front{visibility:hidden}
@@ -423,6 +444,24 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 #again{left:278px;top:783px;width:183px}
 #msg11{left:154.5px;top:845px;font-size:12px;font-weight:600;color:var(--mauve)}
 @media (prefers-reduced-motion:reduce){.guide,#foldTxt{animation:none;opacity:1}#eye.blinking{animation:none}}
+
+/* ── 모션 디테일 ── */
+:root{--out:cubic-bezier(.22,1,.36,1);--soft:cubic-bezier(.45,0,.2,1)}
+#veil{transition:opacity .9s var(--soft),backdrop-filter .9s var(--soft)}
+#veil.show{backdrop-filter:blur(6px)}
+.btn{overflow:hidden;transition:background .35s var(--out),color .35s var(--out),box-shadow .45s var(--out),translate .45s var(--out),scale .25s var(--out),border-color .3s}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);translate:-120% 0;transition:translate 0s;pointer-events:none}
+.btn:hover:not([disabled])::after{translate:120% 0;transition:translate .9s var(--soft)}
+.btn:active:not([disabled]){scale:.97;transition-duration:.08s}
+.btn .rip{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(255,255,255,.7);pointer-events:none;animation:rip .7s var(--out) forwards}
+@keyframes rip{to{scale:30;opacity:0}}
+.guide{animation:breathe 3.2s var(--soft) infinite}
+@keyframes breathe{0%,100%{opacity:.4;filter:blur(.3px)}50%{opacity:1;filter:blur(0)}}
+.guide.off{transition:opacity .7s var(--out),translate .7s var(--out);translate:0 6px}
+.scene.entering .q,.scene.entering .tc,.scene.entering .btn,.scene.entering .guide{animation:riseIn 1s var(--out) both}
+.scene.entering .btn{animation-delay:.25s}.scene.entering .guide{animation:riseIn 1s var(--out) .45s both,breathe 3.2s var(--soft) 1.45s infinite}
+@keyframes riseIn{from{opacity:0;translate:0 14px;filter:blur(4px)}to{opacity:1;translate:0 0;filter:blur(0)}}
+@media (prefers-reduced-motion:reduce){.scene.entering *{animation:none!important}.btn::after{display:none}}
 </style>
 </head>
 <body>
@@ -490,8 +529,18 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
 <section class="scene" id="s03" aria-label="안내서">
   <div class="stage">
     <img class="a nopt" src="assets/fig/glow03.png" alt="" style="left:95px;top:0;width:1140px;height:900px">
-    <div id="paper" class="a">
+    <div id="paperTilt" class="a"><div id="paper">
       <article class="face" id="front">
+        <svg class="pdeco" viewBox="0 0 691 781" width="691" height="781" aria-hidden="true">
+          <rect x="22" y="22" width="647" height="737" rx="4" fill="none" stroke="#C9B2BF" stroke-width=".9"/>
+          <rect x="29" y="29" width="633" height="723" rx="2" fill="none" stroke="#D9C8D1" stroke-width=".7" stroke-dasharray="2 3"/>
+          <g fill="#C9A9BC"><path d="M25,13 l2,7 l7,2 l-7,2 l-2,7 l-2,-7 l-7,-2 l7,-2Z"/><path d="M666,13 l2,7 l7,2 l-7,2 l-2,7 l-2,-7 l-7,-2 l7,-2Z"/><path d="M25,750 l2,7 l7,2 l-7,2 l-2,7 l-2,-7 l-7,-2 l7,-2Z"/><path d="M666,750 l2,7 l7,2 l-7,2 l-2,7 l-2,-7 l-7,-2 l7,-2Z"/></g>
+        </svg>
+        <div class="pglow"><img src="p5/seollem/seollem_05.png" alt="" style="left:540px;top:70px;width:70px"><img src="p5/pyeonan/pyeonan_04.png" alt="" style="left:64px;top:610px;width:60px"><img src="p5/huimang/huimang_02.png" alt="" style="left:590px;top:560px;width:34px"><img src="p5/geurium/geurium_03.png" alt="" style="left:80px;top:90px;width:44px"></div>
+        <span class="pcrest tc">夢　標</span>
+        <svg class="porn" viewBox="0 0 200 12" width="200" height="12" style="left:245.5px;top:203px" aria-hidden="true"><path d="M0,6 H86 M114,6 H200" stroke="#D2BCC8" stroke-width=".8"/><path d="M100,0 l1.6,4.4 l4.4,1.6 l-4.4,1.6 l-1.6,4.4 l-1.6,-4.4 l-4.4,-1.6 l4.4,-1.6Z" fill="#C9A9BC"/></svg>
+        <svg class="porn" viewBox="0 0 200 12" width="200" height="12" style="left:245.5px;top:418px" aria-hidden="true"><path d="M0,6 H86 M114,6 H200" stroke="#D2BCC8" stroke-width=".8"/><circle cx="100" cy="6" r="2.4" fill="#C9A9BC"/></svg>
+        <img class="pseal" src="assets/fig/seal.png" alt="" width="64" height="64">
         <h2 class="tc">몽표 夢標</h2>
         <p class="tc sub">꿈의 간판을 읽는 법</p>
         <div class="intro">잠과 깸 사이, 아주 짧은 틈에 열리는 세계에 오신 것을 환영합니다.<br>이곳에서는 말 대신 꿈의 간판이 당신의 마음을 전합니다.<br><br>따뜻한 사랑과 어린 시절의 기억, 오늘의 불안과 같은 것들은<br>이곳에서 당신의 무의식이 되어 꿈을 이룹니다.<br><br>당신의 감정과 마음의 모양이 결정하는 간판들이 하나 둘 길을 밝혀 줄 것입니다.<br>간판을 따라 천천히 걸어보고, 꿈을 직접 만들어보세요.<br>그 길의 끝에서 오늘 밤 당신의 꿈을 읽을 수 있을 것입니다.</div>
@@ -501,6 +550,14 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
         <button id="fold" class="a" aria-label="안내서 넘기기"></button><span id="foldTxt" class="tc">넘기기</span>
       </article>
       <article class="face" id="back">
+        <svg class="pdeco" viewBox="0 0 691 781" width="691" height="781" aria-hidden="true">
+          <rect x="22" y="22" width="647" height="737" rx="4" fill="none" stroke="#C9B2BF" stroke-width=".9"/>
+          <rect x="29" y="29" width="633" height="723" rx="2" fill="none" stroke="#D9C8D1" stroke-width=".7" stroke-dasharray="2 3"/>
+          <g fill="#C9A9BC"><path d="M25,13 l2,7 l7,2 l-7,2 l-2,7 l-2,-7 l-7,-2 l7,-2Z"/><path d="M666,13 l2,7 l7,2 l-7,2 l-2,7 l-2,-7 l-7,-2 l7,-2Z"/><path d="M25,750 l2,7 l7,2 l-7,2 l-2,7 l-2,-7 l-7,-2 l7,-2Z"/><path d="M666,750 l2,7 l7,2 l-7,2 l-2,7 l-2,-7 l-7,-2 l7,-2Z"/></g>
+        </svg>
+        <div class="tperf"></div>
+        <div class="holo" aria-hidden="true"><span>夢</span></div>
+        <div class="tbar" aria-hidden="true"></div><span class="tser" id="tser">No.0000</span>
         <h3 class="t">夢標 입장권</h3><span id="no4" class="t">입장 번호 0000</span>
         <img class="a" src="assets/fig/divider.png" alt="" style="left:3px;top:150px;width:685px;height:1px">
         <label class="t lab" for="tname" style="left:63px;top:195px">여행자 이름</label>
@@ -518,7 +575,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
         <button id="enter" class="a" type="button">입장하기</button>
         <img id="stamp" class="a" src="assets/fig/stamp.png" alt="">
       </article>
-    </div>
+    </div></div>
   </div>
 </section>
 
@@ -569,7 +626,7 @@ input.field::placeholder{color:#C6B5BF;font-weight:600}
       <button id="handBtn" class="a" type="button">카메라로 손 대기</button>
       <svg id="press" class="a" viewBox="0 0 134 134"><circle id="pressFill" cx="67" cy="67" r="61" fill="none" stroke="#987D8D" stroke-width="5" stroke-dasharray="383.3" stroke-dashoffset="383.3" transform="rotate(-90 67 67)"/><circle cx="67" cy="67" r="7" fill="#987D8D"/></svg>
     </div>
-    <div class="guide" id="hint7"><b>걷는 법</b>화면을 누르면 다음 간판까지 걸어갑니다<br>간판을 누르면 가까이 다가갑니다</div>
+    <div class="guide" id="hint7"><b>걷는 법</b>방향키로 앞뒤 좌우를 걷고, 끌어서 둘러봅니다<br>간판을 누르면 가까이 다가갑니다</div>
     <div id="dots" class="a"></div>
     <button class="btn" id="wake">깨어나기</button>
     <button class="btn" id="back7">← 배경 다시 고르기</button>

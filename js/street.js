@@ -14,7 +14,7 @@ window.Street = (() => {
   let P, V, hovered = null, onPick = null, onProgress = null, land = 'city';
   let WX = { fog:1, shafts:1, mist:1, snow:0, sway:0 }, snow = [];
   const cam = { prog:0, progT:0, yaw:0, pitch:.04, yawT:0, pitchT:.04, dYaw:0, dPitch:0, mode:'walk', anim:null, pos:[0,4,6] };
-  const mouse = { nx:0, ny:0, in:false }; window.__cam = cam;
+  const mouse = { nx:0, ny:0, in:false }, keys = new Set(); window.__cam = cam; cam.lat = cam.latT = 0; cam.vF = 0;
 
   const VS = `#version 300 es
   layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUV;
@@ -104,6 +104,12 @@ window.Street = (() => {
         const l = 70 + r()*90 - (y/h)*40; c.fillStyle = `rgb(${l*.92|0},${l|0},${l*.86|0})`; c.beginPath(); c.ellipse(x, y, 5+r()*9, 4+r()*7, r()*3, 0, 7); c.fill(); } }));
     T.white = tex(cv(4,4,c=>{c.fillStyle='#ffffff';c.fillRect(0,0,4,4);}));
     T.glow  = tex(cv(256,256,(c,w)=>{ const g=c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.4,'rgba(255,255,255,.45)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,w,w); }));
+    // 하늘을 채우는 것들: 몽글한 구름, 옅은 달
+    T.cloud = tex(cv(512,256,(c,w,h)=>{ const r = seeded(7); c.filter = 'blur(10px)';
+      for (let i = 0; i < 34; i++){ const x = w*(.15 + r()*.7), y = h*(.45 + (r() - .5)*.35) - Math.sin((x/w)*Math.PI)*h*.12, rad = 30 + r()*50;
+        const g = c.createRadialGradient(x, y - rad*.2, 0, x, y, rad); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.7, 'rgba(244,242,246,.6)'); g.addColorStop(1, 'rgba(235,232,238,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); } }));
+    T.moon = tex(cv(256,256,(c,w)=>{ const g = c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2); g.addColorStop(0,'rgba(255,255,255,.95)'); g.addColorStop(.28,'rgba(252,250,248,.95)'); g.addColorStop(.31,'rgba(255,255,255,.35)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0,0,w,w);
+      c.globalCompositeOperation = 'destination-out'; c.filter = 'blur(2px)'; c.fillStyle = 'rgba(0,0,0,.9)'; c.beginPath(); c.arc(w*.58, w*.45, w*.27, 0, 7); c.fill(); }));
     T.emptyCnv = cv(512,512,(c,w)=>{ c.clearRect(0,0,w,w); const R=w/2-3; c.fillStyle='#FFFCFD'; c.beginPath(); c.arc(w/2,w/2,R,0,7); c.fill();
       c.strokeStyle='#777'; c.lineWidth=3; c.beginPath(); c.arc(w/2,w/2,R,0,7); c.stroke(); c.beginPath(); c.arc(w/2,w/2,R*564/628,0,7); c.stroke(); });
     T.empty = tex(T.emptyCnv);
@@ -128,6 +134,9 @@ window.Street = (() => {
     if (!T.facadeA && opts.city){ for (const k of ['facadeA','facadeB','facadeC','skyline']) T[k] = tex(opts.city[k], k !== 'skyline'); }
     const R = seeded(7), rr = (a,b) => a + R()*(b-a);
     world = { buildings:[], signs:[], bubbles:[], lamps:[], trees:[], posts:[], props:[], towers:[] };
+    { const r = seeded(31); world.sky = [];
+      for (let i = 0; i < 16; i++) world.sky.push({ k:'cloud', x: (r() - .5)*520, y: 42 + r()*62, dz: 140 + r()*360, s: 60 + r()*90, a: .55 + r()*.35, sp: .4 + r()*.8 });
+      for (let i = 0; i < 40; i++) world.sky.push({ k:'spark', x: (r() - .5)*420, y: 55 + r()*90, dz: 200 + r()*300, s: 1.2 + r()*2.2, ph: r()*6.28 }); }
     if (land === 'city'){
       for (const side of [-1,1]){ let z = 18;
         while (z > -320){ const w = rr(12,26), h = rr(18,70), gap = R()<.25 ? rr(3,6) : 0;
@@ -195,7 +204,9 @@ window.Street = (() => {
         const a = k/n*6.283 + rr(-.25,.25), rad = Math.max(s.w*.42, 2.4) + rr(.4,1.3);
         world.bubbles.push({ sign: s, a, rad, x: s.cx, y: s.cy, z: s.cz, r: rr(.5,.85), tex: m.tex, ph: rr(0,6.28) }); }
     }
-    cam.prog = cam.progT = 0; cam.go = null; cam.dYaw = 0; cam.dPitch = 0; cam.mode = 'walk'; cam.anim = null;
+    { const texs = mems.map(m => m.tex || (m.img ? (m.tex = bubbleTex(m.img)) : null)).filter(Boolean), r = seeded(53);
+      for (let i = 0; i < Math.min(10, texs.length*2); i++) world.sky.push({ k:'drift', tex: texs[i % texs.length], x: (r() - .5)*110, y: 22 + r()*26, dz: 60 + r()*220, s: 3 + r()*3.5, ph: r()*6.28 }); }
+    cam.prog = cam.progT = 0; cam.go = null; cam.dYaw = 0; cam.dPitch = 0; cam.mode = 'walk'; cam.anim = null; cam.lat = cam.latT = 0; cam.vF = 0;
   }
 
   // 간판 크기·매달 자리 계산 (테두리 높이 ≈ 4.2m, 줄은 테두리 위쪽 가장자리에 정확히 닿게)
@@ -236,11 +247,19 @@ window.Street = (() => {
 
   function updateCam(dt){
     if (cam.mode === 'walk'){
+      const before0 = cam.prog;
+      // 방향키로 걷기: 앞뒤는 천천히 빨라지고 멈출 땐 미끄러지듯, 좌우로 비켜 걷기, 보는 쪽으로 조금씩 휘어 걷기
+      const fwd = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0), side = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+      cam.vF += (fwd*.03 - cam.vF)*Math.min(1, dt*3.2);
+      if (fwd || Math.abs(cam.vF) > .0004){ cam.go = null; cam.prog = cam.progT = Math.max(0, Math.min(1, cam.prog + cam.vF*dt)); cam.latT += -Math.sin(cam.yaw)*cam.vF*dt*190*.7; }
+      if (side){ cam.go = null; cam.latT += side*dt*4.2; }
+      cam.latT = Math.max(-3.6, Math.min(3.6, cam.latT)); const lat0 = cam.lat; cam.lat += (cam.latT - cam.lat)*Math.min(1, dt*5);
       const before = cam.prog, dp = (cam.progT-cam.prog)*.06; cam.prog += Math.sign(dp)*Math.min(Math.abs(dp), .0045);
-      if (cam.go && Math.abs(cam.progT - cam.prog) < .0015){ const s = cam.go; cam.go = null; if (onPick) approach(s, () => onPick(s)); } const ph0 = walkPhase; walkPhase += Math.abs(cam.prog - before)*900;
+      if (cam.go && Math.abs(cam.progT - cam.prog) < .0015){ const s = cam.go; cam.go = null; if (onPick) approach(s, () => onPick(s)); } const ph0 = walkPhase; walkPhase += Math.abs(cam.prog - before0)*900;
       if (onStep && Math.floor(walkPhase/Math.PI) !== Math.floor(ph0/Math.PI)) onStep();
-      const p = pathPos(cam.prog); p[1] += Math.sin(walkPhase)*.06; cam.pos = p;
-      cam.yawT = cam.dYaw - mouse.nx*.08; cam.pitchT = .04 + cam.dPitch - mouse.ny*.04;
+      walkPhase += Math.abs(cam.lat - lat0)*5;
+      const p = pathPos(cam.prog); p[0] += cam.lat + Math.sin(walkPhase*.5)*.05; p[1] += Math.sin(walkPhase)*.06; cam.pos = p;
+      cam.yawT = cam.dYaw - mouse.nx*.08 - side*.1; cam.pitchT = .04 + cam.dPitch - mouse.ny*.04 + Math.abs(cam.vF)*.15;
     } else if (cam.anim){
       const a = cam.anim; a.t = Math.min(1, a.t + dt/a.dur); const k = ease(a.t);
       cam.pos = a.from.pos.map((v,i) => v + (a.to.pos[i]-v)*k);
@@ -391,6 +410,12 @@ window.Street = (() => {
       for (let k = 0; k < 6; k++){ const u0 = k/6, u1 = (k+1)/6, xa = -7.2 + u0*14.4, xb = -7.2 + u1*14.4, sag = t => y0 - Math.sin(t*Math.PI)*.9;
         const xm = (xa+xb)/2, ym = (sag(u0)+sag(u1))/2, ang = Math.atan2(sag(u1)-sag(u0), xb-xa);
         add(vd(xm,ym,z), () => draw(T.white, model(xm,ym,z,0,(xb-xa)*1.02,.035,0,ang),[.25,.25,.25,.85]), 0); } }
+    // 하늘: 달, 흘러가는 구름, 반짝이는 점, 높이 떠다니는 기억 조각 (카메라 앞쪽에 늘 있음)
+    if (w.sky){ const mz = pz - 480; add(vd(cam.pos[0] + 90, 115, mz), () => draw(T.moon, model(cam.pos[0] + 90, 115, mz, cam.yaw, 46, 46),[1,1,1,.9],[1,1],.05), 1);
+      for (const it of w.sky){ const z = pz - it.dz;
+        if (it.k === 'cloud'){ const x = ((it.x + t*.002*it.sp + 260) % 520 + 520) % 520 - 260 + cam.pos[0]; add(vd(x, it.y, z), () => draw(T.cloud, model(x, it.y, z, cam.yaw, it.s*2, it.s*.8),[1,1,1,it.a*(land === 'sky' ? .6 : 1)],[1,1],.12), 0); }
+        else if (it.k === 'spark'){ const tw = .35 + .65*Math.max(0, Math.sin(t*.0012 + it.ph)); add(vd(it.x, it.y, z), () => draw(T.glow, model(it.x + cam.pos[0], it.y, z, cam.yaw, it.s, it.s),[1,1,1,.8*tw],[1,1],.05), 1); }
+        else if (it.k === 'drift'){ const y = it.y + Math.sin(t*.0005 + it.ph)*1.6, x = it.x + Math.sin(t*.0002 + it.ph)*6; add(vd(x, y, z), () => draw(it.tex, model(x, y, z, cam.yaw, it.s, it.s, 0, Math.sin(t*.0004 + it.ph)*.25),[1,1,1,.78],[1,1],.35), 0); } } }
     // 눈송이 (외로움·그리움의 날씨): 카메라 둘레 상자 안에서 천천히 흩날림
     if (snow.length){ const [cx0, , cz0] = cam.pos;
       for (const f of snow){ f[1] -= .018; f[0] += Math.sin(t*.0007 + f[3])*.012; if (f[1] < 0) f[1] += 26;
@@ -477,8 +502,11 @@ window.Street = (() => {
       else if (click && cam.mode === 'walk') walkNext(1); });
     canvas.addEventListener('pointerleave', () => { mouse.in = false; });
     canvas.addEventListener('wheel', e => { e.preventDefault(); if (cam.mode!=='walk') return; cam.go = null; cam.progT = Math.max(0,Math.min(1,cam.progT + e.deltaY*CFG.walk)); }, { passive:false });
-    window.addEventListener('keydown', e => { if (!run || cam.mode!=='walk') return;
-      if (e.key==='ArrowUp'||e.key==='w'||e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); walkNext(1); } if (e.key==='ArrowDown'||e.key==='s'||e.key==='ArrowLeft') walkNext(-1); });
+    const MOVE = ['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
+    window.addEventListener('keydown', e => { if (!run || cam.mode!=='walk') return; const k = e.key.toLowerCase();
+      if (MOVE.includes(k)){ e.preventDefault(); keys.add(k); } else if (e.key===' ') { e.preventDefault(); walkNext(1); } });
+    window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+    window.addEventListener('blur', () => keys.clear());
     let touchY = null;
     canvas.addEventListener('touchstart', e => { if (e.touches.length===2) touchY = e.touches[0].clientY; }, { passive:true });
     canvas.addEventListener('touchmove', e => { if (e.touches.length===2 && touchY!=null){ const dy = touchY-e.touches[0].clientY; touchY = e.touches[0].clientY; cam.progT=Math.max(0,Math.min(1,cam.progT+dy*.0012)); } }, { passive:true });

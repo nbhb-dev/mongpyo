@@ -70,7 +70,7 @@ function drawCharacter(x, _kind, px, gy, t, o = {}){
   if (o.head && (o.head.naturalWidth || o.head.width)){ const im = o.head, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, s2 = 46/Math.max(iw, ih);
     x.save(); x.translate(px + 2, top - 18 + Math.sin(t*1.6 + px)*3); x.rotate(Math.sin(t*1.1 + px)*.08);
     x.shadowColor = 'rgba(120,90,110,.25)'; x.shadowBlur = 6; x.shadowOffsetY = 3; x.drawImage(im, -iw*s2/2, -ih*s2/2, iw*s2, ih*s2); x.restore(); }
-  if (o.name != null){ x.font = '700 9px "Noto Serif KR",serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = o.me ? 'rgba(125,101,114,.95)' : 'rgba(125,101,114,.8)';
+  if (o.name != null){ x.font = '700 9px "Pretendard Variable",Pretendard,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = o.me ? 'rgba(125,101,114,.95)' : 'rgba(125,101,114,.8)';
     x.fillText(String(o.name || '여행자').slice(0, 12) + (o.me ? ' (나)' : ''), px, o.head ? top - 46 : top + 4); }
   x.restore();
 }
