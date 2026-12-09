@@ -27,20 +27,6 @@ S.ready = (async () => {
   ]);
 })();
 
-// ── 꿈 일기장(별도 사이트)으로 넘겨줄 그날 밤의 조각: 같은 주소 아래에서 함께 읽음 ──
-function saveNight(note){
-  try {
-    const L = JSON.parse(localStorage.getItem('mp_nights') || '[]'), key = +S.slept, p2 = n => String(n).padStart(2, '0');
-    let n = L.find(o => o.key === key); if (!n){ n = { key }; L.push(n); }
-    const d = S.slept, w = new Date(), land = (MP.LANDS.find(l => l.id === S.land) || {}).name || '';
-    let mine = n.mine || '';
-    if (S.hung){ const k = Math.min(1, 360/S.hung.width), c = document.createElement('canvas'); c.width = S.hung.width*k; c.height = S.hung.height*k; c.getContext('2d').drawImage(S.hung, 0, 0, c.width, c.height); mine = c.toDataURL('image/webp', .86); }
-    Object.assign(n, { name: S.name, no: S.no, date: `${d.getFullYear()}.${p2(d.getMonth()+1)}.${p2(d.getDate())}`, slept: `${p2(d.getHours())} : ${p2(d.getMinutes())}`, woke: n.woke || `${p2(w.getHours())} : ${p2(w.getMinutes())}`,
-      weather: S.weather ? S.weather.name : '', land, mems: S.mems.map(o => o.id), visits: S.visits.filter((v, i, a) => v !== 'mine' && a.indexOf(v) === i), mine });
-    if (note != null) n.note = note;
-    localStorage.setItem('mp_nights', JSON.stringify(L.slice(-24)));
-  } catch(e) {}
-}
 // ── 입장 번호: 함께 쓰는 저장소에 방문을 남기고 순서를 셈 ──
 async function entryNumber(){
   if (S.no) return S.no;
@@ -149,8 +135,26 @@ $('#enter').addEventListener('click', async () => {
   S.name = nm;
   $('#stamp').classList.add('on'); await wait(900);
   $('#paper').classList.add('fold'); await wait(1000);
-  await fadeTo('s05', 'white', 700, 300); start05();
+  await fadeTo('sChar', 'white', 700, 300); startChar();
 });
+
+// ═════ 꿈 속 모습 고르기 ═════
+S.charKind = (() => { try { const k = localStorage.getItem('mp_char'); return charOk(k) ? k : 'ghost'; } catch(e) { return 'ghost'; } })();
+let charRun = false, charHover = -1;
+function startChar(){ charRun = true; requestAnimationFrame(loopChar); }
+function loopChar(now){
+  if (!charRun) return; requestAnimationFrame(loopChar);
+  const c = $('#charCv'), x = c.getContext('2d'), t = now/1000; x.setTransform(2, 0, 0, 2, 0, 0); x.clearRect(0, 0, 1200, 400);
+  CHARS.forEach((ch, i) => { const px = 100 + i*200, on = ch.id === S.charKind, hv = i === charHover;
+    drawCharacter(x, ch.id, px, 250 - (on ? 14 : hv ? 6 : 0), t, { glow: on, me: on, scale: on ? 1.9 : 1.6 });
+    x.font = `${on ? 900 : 700} 15px "Noto Serif KR",serif`; x.textAlign = 'center'; x.fillStyle = on ? '#987D8D' : 'rgba(152,125,141,.6)'; x.fillText(ch.name, px, 340);
+    if (on){ x.strokeStyle = 'rgba(152,125,141,.55)'; x.setLineDash([3, 4]); x.beginPath(); x.ellipse(px, 262, 66, 14, 0, 0, 7); x.stroke(); x.setLineDash([]); } });
+}
+{ const c = $('#charCv'), at = e => { const r = c.getBoundingClientRect(), u = (e.clientX - r.left)/r.width*1200; return Math.max(0, Math.min(5, Math.floor(u/200))); };
+  c.addEventListener('pointermove', e => { charHover = at(e); });
+  c.addEventListener('pointerleave', () => { charHover = -1; });
+  c.addEventListener('click', e => { S.charKind = CHARS[at(e)].id; Snd.pick && Snd.pick(); try { localStorage.setItem('mp_char', S.charKind); } catch(err) {} });
+  $('#charGo').addEventListener('click', async () => { Snd.paper(); await fadeTo('s05', 'white', 700, 300); charRun = false; start05(); }); }
 
 // ═════ 05 기억 고르기 / 06 배경 고르기 (같은 깊이 공간) ═════
 const SP = { items: [], camZ: 0, camT: 0, mode: 'mem', run: false };
@@ -395,7 +399,7 @@ async function enter08(s){
   // p5로 만든 감정 인터랙션이 있는 감정 (p5/<감정 id>/index.html)
   if (DREAM_BGM) Snd.bgm(e.id);
   const P5 = { seollem: true, oeroum: true, huimang: true, bunno: true, geurium: true, jeulgeoum: true, pyeonan: true, buran: true };
-  if (P5[e.id]){ frame.src = `p5/${e.id}/index.html`; frame.hidden = false; }
+  if (P5[e.id]){ frame.src = `p5/${e.id}/index.html${S.visiting ? '?visit=1' : ''}`; frame.hidden = false; }
   showHow(e.id, 1400);
 }
 // ── 꿈 속 안내: 감정마다 무엇을 해 보면 되는지 — 해 보면(또는 잠시 뒤) 사라짐, '?'를 누르면 다시 보임
@@ -428,7 +432,7 @@ function showHow(id, delay = 0){
     if (!frame.hidden) hook();
   }, delay);
 }
-$('#exit8').addEventListener('click', async () => { Snd.bgmStop(); hideHow(); if (S.in08){ S.stay = S.stay || {}; S.stay[S.in08.id] = (S.stay[S.in08.id] || 0) + Date.now() - S.in08.at; S.in08 = null; } closeCard(); frame.hidden = true; frame.removeAttribute('src'); await backToStreet(); });
+$('#exit8').addEventListener('click', async () => { Snd.bgmStop(); hideHow(); if (S.visiting){ S.in08 = null; closeCard(); frame.hidden = true; frame.removeAttribute('src'); await window.__backToAlley(); return; } if (S.in08){ S.stay = S.stay || {}; S.stay[S.in08.id] = (S.stay[S.in08.id] || 0) + Date.now() - S.in08.at; S.in08 = null; } closeCard(); frame.hidden = true; frame.removeAttribute('src'); await backToStreet(); });
 $('#qbtn').addEventListener('click', () => { $('#card').classList.add('on'); if (S.in08) showHow(S.in08.id); });
 const closeCard = () => $('#card').classList.remove('on');
 $('#close9').addEventListener('click', closeCard);
@@ -506,7 +510,7 @@ function fillCard(e){
   const pad2 = n => String(n).padStart(2,'0');
   let ids11 = [], anim11 = 0;
   function enter11(wait){
-    ids11 = S.visits.slice(); stamped = false; saveNight();
+    ids11 = S.visits.slice(); stamped = false;
     const g = $('#map11'), gc = g.getContext('2d'); g.width = 1420; g.height = 640; gc.setTransform(2,0,0,2,0,0); gc.clearRect(0,0,710,320);
     grid(gc, 3, 3, 701.8, 306.1, 5.88, ids11, true, 0);
     const row = $('#signs11'); row.innerHTML = '';
@@ -806,12 +810,16 @@ function fillCard(e){
     for (let i = Math.max(0, first); i <= last + 1; i += 1){ if (i % 2) continue; const lx = i*SHOP - cam.x + 665; if (lx < L0 - 50 || lx > R0v + 50) continue;
       x.fillStyle = '#363236'; x.fillRect(lx - 3, GROUND - 300, 6, 330); x.fillRect(lx - 3, GROUND - 300, 40, 5); x.fillRect(lx - 6, GROUND + 24, 12, 6);
       const rg = x.createRadialGradient(lx + 36, GROUND - 290, 0, lx + 36, GROUND - 290, 60); rg.addColorStop(0, 'rgba(255,250,240,.85)'); rg.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = rg; x.beginPath(); x.arc(lx + 36, GROUND - 290, 60, 0, 7); x.fill(); }
-    // 꿈 친구들: 나와 함께 걷는 여행자들 (각자 다녀온 간판의 조각을 머리에 달고 있음)
-    for (const pr of W.peers){ const tx = pr.state.x; pr.pos = pr.pos == null ? tx : pr.pos + (tx - pr.pos)*.08; const px = pr.pos - cam.x + 665;
-      if (px < L0 - 60 || px > R0v + 60) continue; const near = Math.abs(px - 665) < 190;
-      drawChar(x, px, GROUND + 22, pr.state.name, pr.state.ch, t, false, tx - pr.pos, near || hoverPeer === pr.state.tok); pr.sx = px;
-      if (near){ x.font = '700 12px "Noto Serif KR",serif'; x.textAlign = 'center'; x.fillStyle = `rgba(152,125,141,${.6 + Math.sin(t*3)*.3})`; x.fillText('마주쳤습니다, 누르면 간판을 건넵니다', px, GROUND + 72); } }
-    drawChar(x, 665, GROUND + 34, S.name || '나', ME.ch, t, true, cam.tx - cam.x, false);
+    // 꿈 친구들: 함께 걷는 여행자들 (머리 위엔 그 사람의 간판)
+    let nearTok = null;
+    for (const pr of W.peers){ const tx = pr.state.x; pr.pos = pr.pos == null ? tx : pr.pos + (tx - pr.pos)*.08; const px = pr.pos - cam.x + 665; pr.sx = px;
+      if (px < L0 - 60 || px > R0v + 60) continue; const near = Math.abs(px - 665) < 230; if (near) nearTok = pr.state.tok;
+      drawCharacter(x, pr.state.kind, px, GROUND + 22, t, { name: pr.state.name, head: peerHead(pr.state), vel: tx - pr.pos, glow: near || hoverPeer === pr.state.tok });
+      if (near){ x.font = '700 12px "Noto Serif KR",serif'; x.textAlign = 'center'; x.fillStyle = `rgba(152,125,141,${.6 + Math.sin(t*3)*.3})`; x.fillText('마주쳤습니다', px, GROUND + 70); } }
+    // 가까이 다가가면 그 사람의 꿈으로 들어갈 수 있게 열림 (한 번 만날 때마다 한 번)
+    if (nearTok && nearTok !== metTok && !drag){ metTok = nearTok; const pr = W.peers.find(q => q.state.tok === nearTok); if (pr && !openKey) openWave(pr); }
+    if (!nearTok && metTok){ metTok = null; }
+    drawCharacter(x, S.charKind, 665, GROUND + 34, t, { name: S.name || '나', me: true, head: myHead(), vel: cam.tx - cam.x });
     // 주고받은 감정 간판이 머리 위에 떠오름
     waves = waves.filter(w => now - w.t < 4200);
     for (const w of waves){ const k = (now - w.t)/4200, im = img(`assets/sg/${w.emo}.png`); if (!im) continue;
@@ -828,37 +836,18 @@ function fillCard(e){
       rg.addColorStop(0, `rgba(255,248,232,${.7*(1 - k)})`); rg.addColorStop(1, 'rgba(255,248,232,0)'); x.fillStyle = rg; x.fillRect(sx - 340, GROUND - 610, 680, 680); }
   }
   // ── 나만의 캐릭터: 꿈 속 작은 정령. 몸은 흑백, 머리 위에는 가장 많이 다녀온 감정 간판의 조각 ──
-  const ELN = { seollem:7, jeulgeoum:16, huimang:3, pyeonan:8, oeroum:1, bunno:6, geurium:6, buran:9 };
-  const ME = { tok: Math.random().toString(36).slice(2, 10), ch: '' };
-  function myChar(){ const c = {}; (S.visits || []).forEach(v => { if (ELN[v]) c[v] = (c[v] || 0) + 1; });
-    const top = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; if (!top){ ME.ch = ''; return; }
-    const r = rnd(String(S.name) + S.no + top)(), n = 1 + Math.floor(r*ELN[top]); let nn = String(n).padStart(2, '0'); if (top === 'geurium' && nn === '05') nn = '06';
-    ME.ch = `${top}_${nn}`; }
-  let waves = [], hoverPeer = null;
-  function drawChar(x, px, gy, name, ch, t, me, vel, glow){
-    x.save(); x.translate(px, gy); x.scale(1.5, 1.5); x.translate(-px, -gy);
-    const bob = Math.sin(t*2.4 + px*.01)*4, dir = vel < -1 ? -1 : vel > 1 ? 1 : 0, by = gy - 46 + bob;
-    x.fillStyle = 'rgba(110,100,108,.18)'; x.beginPath(); x.ellipse(px, gy + 8, 24 - bob*.6, 5, 0, 0, 7); x.fill();
-    if (glow){ const rg = x.createRadialGradient(px, by, 4, px, by, 70); rg.addColorStop(0, 'rgba(255,255,255,.9)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, by, 70, 0, 7); x.fill(); }
-    // 몸: 아래로 살랑이는 자락이 있는 둥근 정령
-    const g = x.createRadialGradient(px - 8, by - 14, 4, px, by, 40); g.addColorStop(0, '#FFFFFF'); g.addColorStop(.7, me ? '#EEE8EC' : '#E8E4E7'); g.addColorStop(1, me ? '#D9CED5' : '#D2CDD1');
-    x.fillStyle = g; x.beginPath(); x.moveTo(px - 26, by); x.bezierCurveTo(px - 26, by - 38, px + 26, by - 38, px + 26, by);
-    for (let k = 0; k <= 4; k++){ const kx = px + 26 - k*13, ky = by + 30 + Math.sin(t*5 + k + px)*3 + (k % 2 ? -5 : 0); x.lineTo(kx, ky); }
-    x.closePath(); x.fill(); x.strokeStyle = 'rgba(152,125,141,.35)'; x.lineWidth = 1; x.stroke();
-    // 얼굴
-    const ex = dir*4, blink = (t*.5 + px*.003) % 4 < .08 ? .2 : 1;
-    x.fillStyle = '#5b4a54'; x.beginPath(); x.ellipse(px - 8 + ex, by - 6, 2.4, 3.4*blink, 0, 0, 7); x.ellipse(px + 8 + ex, by - 6, 2.4, 3.4*blink, 0, 0, 7); x.fill();
-    x.fillStyle = 'rgba(240,170,200,.45)'; x.beginPath(); x.ellipse(px - 14 + ex, by + 2, 4, 2.4, 0, 0, 7); x.ellipse(px + 14 + ex, by + 2, 4, 2.4, 0, 0, 7); x.fill();
-    // 머리 위 조각 (이 세계에서 색은 간판의 것)
-    if (typeof ch === 'string' && /^[a-z]+_\d\d$/.test(ch) && ELN[ch.split('_')[0]]){ const em = ch.split('_')[0], u = `p5/${em}/${ch}.png`; if (!imgs[u]){ const q = new Image(); q.src = u; imgs[u] = q; } const im = imgs[u].complete && imgs[u].naturalWidth ? imgs[u] : null; if (im){ const s2 = 40/Math.max(im.width, im.height); x.save(); x.translate(px + 2, by - 44 + Math.sin(t*1.8 + px)*3); x.rotate(Math.sin(t*1.2 + px)*.15);
-      x.drawImage(im, -im.width*s2/2, -im.height*s2/2, im.width*s2, im.height*s2); x.restore(); } }
-    x.font = '700 12px "Noto Serif KR",serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = me ? 'rgba(125,101,114,.95)' : 'rgba(125,101,114,.8)';
-    x.font = '700 9px "Noto Serif KR",serif'; x.fillText(String(name || '여행자').slice(0, 12) + (me ? ' (나)' : ''), px, by - 64 + Math.sin(t*1.8 + px)*3);
-    x.restore();
-  }
+  const ELN = { seollem:1, jeulgeoum:1, huimang:1, pyeonan:1, oeroum:1, bunno:1, geurium:1, buran:1 };
+  const ME = { tok: Math.random().toString(36).slice(2, 10) };
+  // 머리 위 간판: 직접 만든 간판, 없으면 거리의 첫 간판
+  const firstEmo = () => (S.mems || []).map(o => o.emo).find(e => ELN[e]) || (S.visits || []).find(v => ELN[v]) || '';
+  function myHead(){ if (S.hung) return S.hung; const e = firstEmo(); return e ? img(`assets/sg/${e}.png`) : null; }
+  function peerHead(st){ const d = st.key && W.dreams.find(q => q.key === st.key), u = d && safeUrl(d.sign); if (u) return img(u);
+    return typeof st.sg === 'string' && ELN[st.sg] ? img(`assets/sg/${st.sg}.png`) : null; }
+  function myKey(){ return keptKey || ([...W.dreams].reverse().find(d => d.uid === W.uid) || {}).key || ''; }
+  let waves = [], hoverPeer = null, metTok = null;
   function peerAt(sx, sy){ for (const pr of W.peers){ if (pr.sx != null && Math.abs(sx - pr.sx) < 46 && sy > GROUND - 150 && sy < GROUND + 40) return pr; } return null; }
   // 다른 여행자를 누르면 감정 간판을 골라 건넴
-  function openWave(pr){ const box = $('#wave'); box.dataset.tok = pr.state.tok; box.querySelector('b').textContent = `${String(pr.state.name || '여행자').slice(0, 12)}에게 건넬 간판`;
+  function openWave(pr){ const box = $('#wave'); box.dataset.tok = pr.state.tok; box.querySelector('b').textContent = String(pr.state.name || '여행자').slice(0, 12); box._pr = pr;
     const r = cv.getBoundingClientRect(); box.style.left = Math.max(10, Math.min(innerWidth - 380, (pr.sx - 665)*KK + innerWidth/2 - 180)) + 'px'; box.style.top = ((GROUND - 330 - 450)*KK + innerHeight/2) + 'px';
     box.classList.add('on'); Snd.paper(); }
   function closeWave(){ $('#wave').classList.remove('on'); }
@@ -868,7 +857,27 @@ function fillCard(e){
   function gotWave(d){ if (!d || typeof d.emo !== 'string' || !ELN[d.emo]) return; const mine = d.to === ME.tok;
     waves.push({ emo: d.emo, t: performance.now(), from: d.from });
     if (mine){ const m = $('#waveMsg'); m.textContent = `${String(d.name || '여행자').slice(0, 12)}님이 ${emoName(d.emo)} 간판을 건넸습니다`; m.classList.add('on'); clearTimeout(gotWave._t); gotWave._t = setTimeout(() => m.classList.remove('on'), 4200); Snd.stamp(); } }
-  $('#wave').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.e) sendWave(b.dataset.e); else closeWave(); });
+  $('#wave').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.e) sendWave(b.dataset.e); else if (b.id === 'waveVisit'){ const pr = $('#wave')._pr; closeWave(); if (pr) visitPeer(pr); } else closeWave(); });
+  // ── 다른 사람의 꿈에 들어가기: 그 사람의 간판으로 다시 빚은 꿈 ──
+  const nearestEmo = (v, a) => MP.EMO.reduce((b, e) => Math.hypot(e.v - v, (e.a - a)*1.4) < Math.hypot(b.v - v, (b.a - a)*1.4) ? e : b).id;
+  function dreamOf(d){ // 직접 만든 간판이 있으면 그 간판의 감정 자리에서, 없으면 그 사람 거리의 첫 간판
+    const sign = safeUrl(d.sign);
+    if (sign){ let emo = d.signEmo; if (!ELN[emo]){ const p = (d.pts || []).find(q => q[2] === '#987D8D') || (d.pts || [])[d.pts ? d.pts.length - 1 : 0]; emo = p ? nearestEmo(+p[0] || 0, +p[1] || 0) : ''; }
+      return { emo: ELN[emo] ? emo : (d.first || (d.visits || []).find(v => ELN[v]) || 'seollem'), sign }; }
+    return { emo: ELN[d.first] ? d.first : ((d.visits || []).find(v => ELN[v]) || 'seollem'), sign: '' }; }
+  function visitPeer(pr){ const d = pr.state.key && W.dreams.find(q => q.key === pr.state.key);
+    if (d) visitDream(d); else visitDream({ name: pr.state.name, first: pr.state.sg, visits: [] }); }
+  async function visitDream(d){
+    const v = dreamOf(d); closePanel(); closeWave(); run = false;
+    try { sessionStorage.setItem('mp_visit', JSON.stringify({ sign: v.sign, seed: String(d.key || d.name || '') })); } catch(e) {}
+    S.visiting = { name: String(d.name || '여행자').slice(0, 12), key: d.key || '' };
+    if (d.key && W.shared){ markSeen(d); }
+    await fadeTo('s08', 'white', 600, 400); enter08({ id: v.emo }, true);
+    const m = $('#visitWho'); m.textContent = `${S.visiting.name}의 꿈`; m.classList.add('on');
+  }
+  window.__backToAlley = async () => { const k = S.visiting && S.visiting.key; S.visiting = null; $('#visitWho').classList.remove('on'); try { sessionStorage.removeItem('mp_visit'); } catch(e) {}
+    await fadeTo('s12', 'white', 600, 300); setMode('world'); await startWorld(k || undefined); if (!run){ run = true; requestAnimationFrame(frame); } };
+  $('#pVisit').addEventListener('click', () => { const d = W.dreams.find(q => q.key === openKey); if (d) visitDream(d); });
   function hitTest(sx, sy){ if (sy < GROUND - 560 || sy > GROUND + 40) return null; const i = Math.floor((sx - 665 + cam.x)/SHOP), d = W.dreams[i]; return d ? d.key : null; }
   const stageXY = e => [(e.clientX - innerWidth/2)/KK + 665, (e.clientY - innerHeight/2)/KK + 450];
   let drag = null, lastPres = 0;
@@ -878,7 +887,7 @@ function fillCard(e){
       if (drag.moved){ cam.tx = drag.cx - dx; cam.vx = -(sx - drag.lx)*.7; drag.lx = sx; } }
     else { const pp = peerAt(sx, sy); hoverPeer = pp ? pp.state.tok : null; const h = pp ? null : hitTest(sx, sy); if (h !== hover){ hover = h; tip(h); } cv.classList.toggle('hov', !!h || !!pp); }
     presence(); });
-  function presence(){ const now = performance.now(); if (W.room && now - lastPres > 150){ lastPres = now; try { W.room.presence({ x: Math.round(cam.x), y: 0, name: String(S.name || '여행자').slice(0, 12), tok: ME.tok, ch: ME.ch }).catch(() => {}); } catch(e) {} } }
+  function presence(){ const now = performance.now(); if (W.room && now - lastPres > 150){ lastPres = now; try { W.room.presence({ x: Math.round(cam.x), y: 0, name: String(S.name || '여행자').slice(0, 12), tok: ME.tok, kind: S.charKind, key: myKey(), sg: firstEmo() }).catch(() => {}); } catch(e) {} } }
   cv.addEventListener('pointerup', e => { const [sx, sy] = stageXY(e); const was = drag; drag = null; cv.classList.remove('drag'); if (was && !was.moved){ const pp = peerAt(sx, sy); if (pp){ openWave(pp); return; } closeWave(); const h = hitTest(sx, sy); if (h) openPanel(h); else closePanel(); } });
   cv.addEventListener('wheel', e => { e.preventDefault(); cam.tx += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY)*.9; hideGuide('#hint12b'); presence(); }, { passive: false });
   addEventListener('keydown', e => { if (!run || !$('#s12').classList.contains('on') || document.activeElement === $('#pInput')) return;
@@ -901,11 +910,6 @@ function fillCard(e){
     const pr = $('#pRec'); if (safeUrl(d.rec)){ pr.src = safeUrl(d.rec); pr.hidden = false; } else pr.hidden = true;
     paintPanel(); $('#wPanel').classList.add('on'); flyTo(key); markSeen(d);
   }
-  // 나의 일기로: 꿈 일기장이 열림 (같은 주소 아래라서 그날 밤의 조각을 그대로 읽음)
-  async function openDiary(night){
-    const f = $('#diaryFrame'); Snd.paper(); veil.classList.remove('black'); veil.style.transitionDuration = '700ms'; veil.classList.add('show'); await wait(750);
-    f.src = `diary/index.html?embed=1&night=${encodeURIComponent(night)}`; f.hidden = false; await wait(400); veil.classList.remove('show'); }
-  addEventListener('message', async e => { if (e.data !== 'diary:close') return; const f = $('#diaryFrame'); veil.classList.add('show'); await wait(750); f.hidden = true; f.src = 'about:blank'; veil.classList.remove('show'); });
   function paintPanel(){
     if (!openKey) return; const d = W.dreams.find(q => q.key === openKey); if (!d) return; const mine = d.uid === W.uid;
     const st = W.stars[openKey] || [], on = st.includes(W.uid);
@@ -958,7 +962,7 @@ function fillCard(e){
   function refresh(){
     const n = W.dreams.length, live = W.peers.length;
     $('#kCnt').textContent = live ? `지금 ${live + 1}명이 함께 골목을 걷습니다` : '지금은 혼자 골목을 걷습니다';
-    $('#kLive').textContent = live ? '다른 여행자를 누르면 감정 간판을 건넵니다' : '다른 이들의 꿈 간판을 만나봅니다';
+    $('#kLive').textContent = live ? '다른 여행자를 만나면 그 사람의 꿈에 들어갈 수 있습니다' : '다른 이들의 꿈 간판을 만나봅니다';
     paintPanel();
   }
 
@@ -966,7 +970,7 @@ function fillCard(e){
   let pending = null, keptKey = null;
   function setMode(m){ $('#kWrite').classList.toggle('off', m !== 'write'); $('#kWorld').classList.toggle('off', m !== 'world'); cv.classList.toggle('off', m !== 'world'); $('#fx12').classList.toggle('off', m !== 'world'); $('#kGlow').classList.toggle('off', m === 'world'); }
   async function startWorld(focusKey){
-    await W.ready; myChar(); if (W.shared) subscribe(); else localState(); refresh(); presence();
+    await W.ready; if (W.shared) subscribe(); else localState(); refresh(); presence();
     if (!run){ run = true; requestAnimationFrame(frame); }
     if (focusKey && placed[focusKey]){ const p = placed[focusKey]; cam.x = cam.tx = lastCamX = p.x; } else if (!cam.x) { cam.x = cam.tx = lastCamX = Math.max(0, endX() - SHOP*1.5); }
   }
@@ -979,7 +983,8 @@ function fillCard(e){
       const pts = ids.map(id => id === 'mine' ? (S.mine ? [S.mine.v, S.mine.a, '#987D8D'] : null) : (MP.emo(id) ? [MP.emo(id).v, MP.emo(id).a, MP.emo(id).col[0]] : null)).filter(Boolean)
         .map(([v, a, c]) => [Math.round(v*1000)/1000, Math.round(a*1000)/1000, /^#[0-9a-f]{6}$/i.test(c) ? c : '#987D8D']);
       pending = { at: Date.now(), no: S.no || 0, name: (S.name || '이름 없는 여행자').slice(0, 12), date: ymd(slept), slept: hm(slept), woke: hm(now),
-        land: (MP.LANDS.find(l => l.id === S.land) || {}).name || '', weather: S.weather ? S.weather.name : '', visits: ids.slice(0, 20), pts, note: '' };
+        land: (MP.LANDS.find(l => l.id === S.land) || {}).name || '', weather: S.weather ? S.weather.name : '', visits: ids.slice(0, 20), pts, note: '',
+        first: (S.mems || []).map(o => o.emo).find(Boolean) || '', signEmo: S.hung && Gen.state ? MP.EMO.reduce((b, e) => Math.hypot(e.v - Gen.state.v, (e.a - Gen.state.a)*1.4) < Math.hypot(b.v - Gen.state.v, (b.a - Gen.state.a)*1.4) ? e : b).id : '', kind: S.charKind };
       const big = document.querySelector('#rec11'); rec.src = big.toDataURL('image/jpeg', .86);
       pending._rec = shrink(big, 320); pending._sign = S.hung ? shrink(S.hung, 220, 'image/png') : null;
       $('#kNote').value = ''; $('#kCount').textContent = '0 / 40';
@@ -995,7 +1000,7 @@ function fillCard(e){
 
   // 보관하기: 여정표가 빛으로 작아지며 꿈 세계로 날아가 하나의 별자리가 됨
   $('#kSave').addEventListener('click', async () => {
-    if (!pending || keptKey) return; const btn = $('#kSave'); btn.disabled = true; saveNight(($('#kNote').value || '').trim());
+    if (!pending || keptKey) return; const btn = $('#kSave'); btn.disabled = true;
     pending.note = $('#kNote').value.trim().slice(0, 40);
     await W.ready;
     const entry = { ...pending }; delete entry._rec; delete entry._sign; entry.night = +S.slept;
@@ -1016,7 +1021,7 @@ function fillCard(e){
     $('#hint12b').classList.remove('off'); btn.disabled = false;
     setTimeout(() => openPanel(entry.key), 900);
   });
-  $('#kMine').addEventListener('click', () => { closePanel(); openDiary(+S.slept || ''); });
+  $('#kMine').addEventListener('click', () => { const k = keptKey || [...W.dreams].reverse().find(d => d.uid === W.uid)?.key; if (k){ closePanel(); setTimeout(() => openPanel(k), 400); } });
   const back11 = async () => { run = false; closePanel(); await fadeTo('s11', 'white', 500, 120); };
   $('#kBack').addEventListener('click', back11); $('#kBack2').addEventListener('click', back11);
   $('#kAgain').addEventListener('click', () => location.reload());
