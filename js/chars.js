@@ -23,7 +23,6 @@ function drawCharacter(x, _kind, px, gy, t, o = {}){
   const by = gy - 46 + bob, tn = TONES[L.tone];
   // 발밑: 사이트의 점선 원처럼 옅은 고리 + 번지는 그림자
   x.save(); x.filter = 'blur(3px)'; x.fillStyle = 'rgba(152,125,141,.16)'; x.beginPath(); x.ellipse(px, gy + 8, 22 - bob*.5, 4.5, 0, 0, 7); x.fill(); x.restore();
-  x.save(); x.strokeStyle = 'rgba(152,125,141,.35)'; x.lineWidth = .8; x.setLineDash([2, 3]); x.beginPath(); x.ellipse(px, gy + 8, 30, 6.5, 0, 0, 7); x.stroke(); x.restore();
   if (o.glow){ const rg = x.createRadialGradient(px, by, 4, px, by, 72); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, by, 72, 0, 7); x.fill(); }
   // 몸: 둥근 머리와 물결 자락. 테두리 대신 번지는 빛, 안쪽에 옅은 무지갯빛
   const hem = 22, path = () => { x.beginPath(); x.moveTo(px - 26, by + hem); x.lineTo(px - 26, by); x.bezierCurveTo(px - 26, by - 38, px + 26, by - 38, px + 26, by); x.lineTo(px + 26, by + hem);
