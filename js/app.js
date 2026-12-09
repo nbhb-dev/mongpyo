@@ -143,7 +143,7 @@ S.look = (() => { try { return cleanLook(JSON.parse(localStorage.getItem('mp_loo
 let charRun = false;
 function renderLookOpts(){
   const box = $('#lookOpts'); box.innerHTML = '';
-  const label = { eye: '눈', cheek: '볼', acc: '머리 장식', tone: '몸빛', tail: '자락' };
+  const label = { eye: '눈', cheek: '볼', acc: '머리 장식', tone: '몸빛' };
   LOOK_KEYS.forEach(k => { const row = document.createElement('div'); row.className = 'row'; const sp = document.createElement('span'); sp.textContent = label[k]; row.appendChild(sp);
     LOOK[k].forEach(([id, nm]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = nm; b.className = S.look[k] === id ? 'on' : '';
       b.addEventListener('click', () => { S.look[k] = id; Snd.pick && Snd.pick(); try { localStorage.setItem('mp_look', JSON.stringify(S.look)); } catch(e) {} renderLookOpts(); }); row.appendChild(b); });
