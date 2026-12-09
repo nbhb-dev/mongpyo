@@ -27,6 +27,20 @@ S.ready = (async () => {
   ]);
 })();
 
+// ── 꿈 일기장(별도 사이트)으로 넘겨줄 그날 밤의 조각: 같은 주소 아래에서 함께 읽음 ──
+function saveNight(note){
+  try {
+    const L = JSON.parse(localStorage.getItem('mp_nights') || '[]'), key = +S.slept, p2 = n => String(n).padStart(2, '0');
+    let n = L.find(o => o.key === key); if (!n){ n = { key }; L.push(n); }
+    const d = S.slept, w = new Date(), land = (MP.LANDS.find(l => l.id === S.land) || {}).name || '';
+    let mine = n.mine || '';
+    if (S.hung){ const k = Math.min(1, 360/S.hung.width), c = document.createElement('canvas'); c.width = S.hung.width*k; c.height = S.hung.height*k; c.getContext('2d').drawImage(S.hung, 0, 0, c.width, c.height); mine = c.toDataURL('image/webp', .86); }
+    Object.assign(n, { name: S.name, no: S.no, date: `${d.getFullYear()}.${p2(d.getMonth()+1)}.${p2(d.getDate())}`, slept: `${p2(d.getHours())} : ${p2(d.getMinutes())}`, woke: n.woke || `${p2(w.getHours())} : ${p2(w.getMinutes())}`,
+      weather: S.weather ? S.weather.name : '', land, mems: S.mems.map(o => o.id), visits: S.visits.filter((v, i, a) => v !== 'mine' && a.indexOf(v) === i), mine });
+    if (note != null) n.note = note;
+    localStorage.setItem('mp_nights', JSON.stringify(L.slice(-24)));
+  } catch(e) {}
+}
 // ── 입장 번호: 함께 쓰는 저장소에 방문을 남기고 순서를 셈 ──
 async function entryNumber(){
   if (S.no) return S.no;
@@ -488,7 +502,7 @@ function fillCard(e){
   const pad2 = n => String(n).padStart(2,'0');
   let ids11 = [], anim11 = 0;
   function enter11(wait){
-    ids11 = S.visits.slice(); stamped = false;
+    ids11 = S.visits.slice(); stamped = false; saveNight();
     const g = $('#map11'), gc = g.getContext('2d'); g.width = 1420; g.height = 640; gc.setTransform(2,0,0,2,0,0); gc.clearRect(0,0,710,320);
     grid(gc, 3, 3, 701.8, 306.1, 5.88, ids11, true, 0);
     const row = $('#signs11'); row.innerHTML = '';
@@ -921,7 +935,7 @@ function fillCard(e){
 
   // 보관하기: 여정표가 빛으로 작아지며 꿈 세계로 날아가 하나의 별자리가 됨
   $('#kSave').addEventListener('click', async () => {
-    if (!pending || keptKey) return; const btn = $('#kSave'); btn.disabled = true;
+    if (!pending || keptKey) return; const btn = $('#kSave'); btn.disabled = true; saveNight(($('#kNote').value || '').trim());
     pending.note = $('#kNote').value.trim().slice(0, 40);
     await W.ready;
     const entry = { ...pending }; delete entry._rec; delete entry._sign;
