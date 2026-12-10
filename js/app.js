@@ -1072,6 +1072,5 @@ $('#back5').addEventListener('click', async () => {
   if (SP.mode === 'land'){ start05(); SP.camT -= 3; sync5(); return; }
   SP.run = false; await fadeTo('sChar', 'white', 600, 200); startChar(); });
 $('#charGo').addEventListener('click', () => setTimeout(sync5, 1100));
-$('#back11').addEventListener('click', async () => { await fadeTo('s07', 'white', 600, 200); Street.start(); Snd.street(true); });
 
 }
