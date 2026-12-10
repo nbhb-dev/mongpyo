@@ -1,10 +1,10 @@
-// Firebase 웹 앱 설정 — Firebase 콘솔 > 프로젝트 설정 > 내 앱 에서 복사한 값을 그대로 붙여 넣습니다.
-// 이 값들은 공개되어도 괜찮은 '주소' 정보이고, 실제 보호는 Realtime Database 규칙이 맡습니다.
-// 비어 있으면 GitHub 페이지는 지금처럼 기기마다 혼자 쓰는 몽표로 동작합니다.
+// Firebase 웹 앱 설정 (공개되어도 괜찮은 주소 정보 — 실제 보호는 Realtime Database 규칙이 맡음)
 window.MONGPYO_FIREBASE = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  appId: ""
+  apiKey: "AIzaSyBLFi4IlDmajoMEmY0sdn-N0fdvP2IlgiY",
+  authDomain: "mongpyo-e6b06.firebaseapp.com",
+  databaseURL: "https://mongpyo-e6b06-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "mongpyo-e6b06",
+  storageBucket: "mongpyo-e6b06.firebasestorage.app",
+  messagingSenderId: "668109839557",
+  appId: "1:668109839557:web:12c63b04cf35cc7d57e4ac"
 };
