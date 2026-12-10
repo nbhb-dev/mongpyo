@@ -17,11 +17,12 @@
 
   const clean = v => JSON.parse(JSON.stringify(v ?? null));            // undefined 제거
   const key = k => String(k).replace(/[.#$\[\]\/]/g, '_');               // RTDB 키에 못 쓰는 글자
+  const NS = 's2_';                                                       // 저장 공간 세대 (바꾸면 꿈 보관소가 처음부터)
   const snapOf = obj => { const docs = Object.entries(obj || {}).map(([id, v]) => ({ id, data: () => v, exists: true })); return { docs, size: docs.length, empty: !docs.length }; };
 
   // ── db: 아티팩트 db 와 같은 모양 (collection / doc / add / set / get / where / orderBy / limit / onSnapshot) ──
   function query(F, name, q = { where: [], order: null, lim: 0 }){
-    const ref = () => F.D.ref(F.rdb, 'db/' + key(name));
+    const ref = () => F.D.ref(F.rdb, 'db/' + NS + key(name));
     const apply = obj => { let rows = Object.entries(obj || {});
       for (const [f, op, val] of q.where) rows = rows.filter(([, v]) => { const x = v && v[f]; return op === '<=' ? x <= val : op === '<' ? x < val : op === '>=' ? x >= val : op === '>' ? x > val : op === '==' ? x === val : true; });
       if (q.order){ const [f, dir] = q.order; rows.sort((a, b) => ((a[1] && a[1][f]) > (b[1] && b[1][f]) ? 1 : -1) * (dir === 'desc' ? -1 : 1)); }
@@ -34,7 +35,7 @@
       get: async () => apply((await F.D.get(ref())).val()),
       onSnapshot(fn, err){ const off = F.D.onValue(ref(), s => fn(apply(s.val())), e => err && err(e)); return off; },
       add: async obj => { const r = F.D.push(ref()); await F.D.set(r, clean(obj)); return { id: r.key }; },
-      doc: id => { const r = () => F.D.ref(F.rdb, 'db/' + key(name) + '/' + key(id));
+      doc: id => { const r = () => F.D.ref(F.rdb, 'db/' + NS + key(name) + '/' + key(id));
         return { id, get: async () => { const s = await F.D.get(r()); return { id, exists: s.exists(), data: () => s.val() }; },
           set: async obj => F.D.set(r(), clean(obj)), update: async obj => F.D.update(r(), clean(obj)), delete: async () => F.D.remove(r()) }; }
     };

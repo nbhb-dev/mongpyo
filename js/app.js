@@ -34,7 +34,7 @@ async function entryNumber(){
   if (S.no) return S.no;
   // 1) 모든 여행자가 함께 세는 입장 번호 (사이트 어디서 들어오든 같은 줄)
   try {
-    const r = await Promise.race([fetch('https://countapi.mileshilliard.com/api/v1/hit/mongpyo-nbhb-entry-20261203d', { cache: 'no-store' }), wait(3500).then(() => null)]);
+    const r = await Promise.race([fetch('https://countapi.mileshilliard.com/api/v1/hit/mongpyo-nbhb-entry-20261210', { cache: 'no-store' }), wait(3500).then(() => null)]);
     if (r && r.ok){ const j = await r.json(); const n = parseInt(j && j.value, 10); if (n > 0){ S.no = n; return n; } }
   } catch(e) {}
   // 2) 함께 쓰는 저장소
@@ -48,7 +48,7 @@ async function entryNumber(){
     }
   } catch(e) {}
   // 3) 이 기기 안에서만
-  let n = 1; try { n = (+localStorage.getItem('mp_no5') || 0) + 1; localStorage.setItem('mp_no5', n); } catch(e) {}
+  let n = 1; try { n = (+localStorage.getItem('mp_no6') || 0) + 1; localStorage.setItem('mp_no6', n); } catch(e) {}
   S.no = n; return n;
 }
 const noText = n => String(n).padStart(4,'0');
@@ -612,8 +612,8 @@ function fillCard(e){
 //   함께 쓰는 저장소(db)가 열리는 곳에서는 모두의 꿈이 모이고, 별 달기 · 다녀간 여행자 · 답장 · 지금 거니는 여행자(실시간)가 보임
 //   저장소가 없는 곳에서는 이 기기 안에만 보관됨
 {
-  const LKEY = 'mp_archive4';
-  try { ['mp_archive', 'mp_stars', 'mp_seen', 'mp_replies', 'mp_no', 'mp_no2', 'mp_no3', 'mp_archive2', 'mp_stars2', 'mp_seen2', 'mp_replies2', 'mp_no4', 'mp_archive3', 'mp_stars3', 'mp_seen3', 'mp_replies3'].forEach(k => localStorage.removeItem(k)); } catch(e) {}
+  const LKEY = 'mp_archive5';
+  try { ['mp_archive', 'mp_stars', 'mp_seen', 'mp_replies', 'mp_no', 'mp_no2', 'mp_no3', 'mp_archive2', 'mp_stars2', 'mp_seen2', 'mp_replies2', 'mp_no4', 'mp_archive3', 'mp_stars3', 'mp_seen3', 'mp_replies3', 'mp_archive4', 'mp_stars4', 'mp_seen4', 'mp_replies4', 'mp_no5'].forEach(k => localStorage.removeItem(k)); } catch(e) {}
   const ymd = d => `${d.getFullYear()}.${pad2(d.getMonth()+1)}.${pad2(d.getDate())}`, hm = d => `${pad2(d.getHours())} : ${pad2(d.getMinutes())}`;
   const emoName = id => id === 'mine' ? '내가 만든 간판' : (MP.emo(id) || {}).name || '';
   const emoCol = id => id === 'mine' ? '#987D8D' : ((MP.emo(id) || {}).col || ['#987D8D'])[0];
@@ -660,7 +660,7 @@ function fillCard(e){
   }
   function localState(){
     W.dreams = loadLocal().map(r => ({ ...r, key: r.key || ('l' + r.id), uid: W.uid })).sort((a, b) => a.at - b.at);
-    const st = loadMap('mp_stars4'), sn = loadMap('mp_seen4'), rp = loadMap('mp_replies4');
+    const st = loadMap('mp_stars5'), sn = loadMap('mp_seen5'), rp = loadMap('mp_replies5');
     W.stars = {}; Object.keys(st).forEach(k => W.stars[k] = st[k] ? [W.uid] : []);
     W.seen = sn; W.replies = rp; layout();
   }
@@ -953,7 +953,7 @@ function fillCard(e){
     const key = openKey; if (!key) return; const st = W.stars[key] || [], on = st.includes(W.uid);
     if (!on){ sparkle(key); Snd.pick(); if (W.room) try { W.room.emit('twinkle', { key }).catch(() => {}); } catch(e) {} }
     if (W.shared) await writeMine('stars', b => { const ids = new Set(b.ids || []); on ? ids.delete(key) : ids.add(key); return { ids: [...ids].slice(-300) }; });
-    else { const m = loadMap('mp_stars4'); m[key] = !on; saveMap('mp_stars4', m); W.stars[key] = !on ? [W.uid] : []; }
+    else { const m = loadMap('mp_stars5'); m[key] = !on; saveMap('mp_stars5', m); W.stars[key] = !on ? [W.uid] : []; }
     paintPanel();
   });
   function markSeen(d){
@@ -964,7 +964,7 @@ function fillCard(e){
     const key = openKey, v = $('#pInput').value.trim().slice(0, 60); if (!key || !v) return; $('#pInput').value = ''; Snd.click();
     const item = { to: key, text: v, name: (S.name || '여행자').slice(0, 12), at: Date.now(), uid: W.uid };
     if (W.shared) await writeMine('replies', b => ({ items: [...(b.items || []), item].slice(-80) }));
-    else { const m = loadMap('mp_replies4'); (m[key] = m[key] || []).push(item); saveMap('mp_replies4', m); W.replies = m; }
+    else { const m = loadMap('mp_replies5'); (m[key] = m[key] || []).push(item); saveMap('mp_replies5', m); W.replies = m; }
     paintPanel(); const sc = $('#pScroll'); sc.scrollTop = sc.scrollHeight;
   }
   $('#pSend').addEventListener('click', send);
