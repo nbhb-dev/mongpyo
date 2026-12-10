@@ -25,11 +25,13 @@ function drawCharacter(x, _kind, px, gy, t, o = {}){
   x.save(); x.filter = 'blur(3px)'; x.fillStyle = 'rgba(152,125,141,.16)'; x.beginPath(); x.ellipse(px, gy + 8, 22 - bob*.5, 4.5, 0, 0, 7); x.fill(); x.restore();
   if (o.glow){ const rg = x.createRadialGradient(px, by, 4, px, by, 72); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, by, 72, 0, 7); x.fill(); }
   // 몸: 둥근 머리와 물결 자락. 테두리 대신 번지는 빛, 안쪽에 옅은 무지갯빛
-  // 자락: 좁은 물결이 끊김 없이 이어짐 (양 끝은 몸 옆선에 그대로 붙어 있음)
-  const hem = 22, N = 4, hemY = u => { const k = Math.min(N - 1, Math.floor((u + 1)/2*N)), amp = 5 + Math.sin(t*4 + k*1.3 + px*.02)*1.2;
-    return by + hem + amp*(1 - Math.cos(Math.PI*N*(u + 1)))/2; };
-  const path = () => { x.beginPath(); x.moveTo(px - 26, by + hem); x.lineTo(px - 26, by); x.bezierCurveTo(px - 26, by - 38, px + 26, by - 38, px + 26, by); x.lineTo(px + 26, by + hem);
-    for (let i = 1; i <= 64; i++){ const u = 1 - i/64*2; x.lineTo(px + u*26, hemY(u)); } x.closePath(); };
+  // 자락: 좁은 물결이 끊김 없이 이어지고, 양 끝은 둥글게 말려 몸 옆선으로 자연스럽게 이어짐
+  const hem = 22, N = 4, bot = by + hem + 5, hemY = u => { const k = Math.min(N - 1, Math.floor((u + 1)/2*N)), amp = 5 + Math.sin(t*4 + k*1.3 + px*.02)*1.2;
+    return bot - amp*(1 - Math.cos(Math.PI*N*(u + 1)))/2; };
+  const path = () => { const R = 5, ue = 1 - R/26; x.beginPath(); x.moveTo(px - 26, bot - R); x.lineTo(px - 26, by); x.bezierCurveTo(px - 26, by - 38, px + 26, by - 38, px + 26, by); x.lineTo(px + 26, bot - R);
+    x.quadraticCurveTo(px + 26, bot, px + ue*26, hemY(ue));
+    for (let i = 1; i <= 64; i++){ const u = ue - i/64*2*ue; x.lineTo(px + u*26, hemY(u)); }
+    x.quadraticCurveTo(px - 26, bot, px - 26, bot - R); x.closePath(); };
   x.save(); x.shadowColor = o.glow ? 'rgba(255,255,255,1)' : 'rgba(255,240,248,.95)'; x.shadowBlur = 16;
   const g = x.createLinearGradient(px, by - 30, px, by + hem + 14); g.addColorStop(0, tn[0]); g.addColorStop(.55, tn[1]); g.addColorStop(1, tn[2]);
   x.globalAlpha = .96; x.fillStyle = g; path(); x.fill(); x.restore();
